@@ -182,7 +182,7 @@ def scan():
  records=[]
  for p in sorted(ROOT.rglob('*.html')):
   rel=p.relative_to(ROOT).as_posix()
-  if rel.startswith(('.git/','_site/','assets/','tools/','category/','topics/','en/','about/','privacy/','editorial/','contact/','archive/','markets/')) or rel in ('index.html','404.html','reports/e-invoicing/index.html') or rel.startswith('mk/'):continue
+  if rel.startswith(('services/longyan/','.git/','_site/','assets/','tools/','category/','topics/','en/','about/','privacy/','editorial/','contact/','archive/','markets/')) or rel in ('index.html','404.html','reports/e-invoicing/index.html') or rel.startswith('mk/'):continue
   s=p.read_text(errors='replace')
   if '<!-- GBI generated -->' in s:continue
   s=clean_generated(s);x=Extract();x.feed(s);title=' '.join(''.join(x.title).split())
@@ -697,10 +697,23 @@ def enhance(records):
   else:s+=reader
   p.write_text(s)
 
+def longyan_service_panel(english=False):
+ # A promotional service profile has its own entry, separate from research cards.
+ if english:
+  label='SERVICE PROFILE / PROMOTIONAL CONTENT';title='Meet Longyan’s Atlanta warehouse'
+  description='U.S. order fulfillment, Amazon FBA and Walmart WFS replenishment transfers, and local returns support. Read the complete English service profile and a customer cost example.'
+  target='/services/longyan/en.html';action='Read the service profile →';other='/services/longyan/';other_label='中文版';language='en'
+ else:
+  label='服务介绍 / 推广内容';title='龙焰亚特兰大海外仓：接住每一笔美国订单'
+  description='了解自营仓、一件代发、FBA / WFS 中转与本地退换货服务，查看多平台卖家的费用优化案例。'
+  target='/services/longyan/';action='阅读服务介绍 →';other='/services/longyan/en.html';other_label='English edition';language='zh'
+ return f'''<section class="partner-links" aria-labelledby="longyan-service-title"><div class="eyebrow">{label}</div><h2 id="longyan-service-title">{title}</h2><p>{description}</p><img src="/assets/longyan/hero-{language}.svg" alt="{'Longyan Atlanta warehousing and fulfillment' if english else '龙焰亚特兰大仓储与履约服务'}" width="900" height="460" loading="lazy" style="display:block;width:100%;max-width:580px;height:auto;margin:20px 0"><p><a class="action" href="{target}">{action}</a> <a class="text-link" href="{other}">{other_label}</a></p></section>'''
+
 def generate():
  records=scan();by={r['path']:r for r in records}
  write('assets/gbi/catalog.json',json.dumps(sorted(records,key=lambda r:(r['category']=='archive',r['title'])),ensure_ascii=False,separators=(',',':'))+'\n')
  body,lead_path=homepage(records,by)
+ body+=longyan_service_panel()
  write('index.html',shell('全球商业洞察｜产业、市场与中国企业出海','全球产业与市场研究，聚焦中国企业出海、供应链、技术与区域商业变化。中文首页，右侧设英文研究专栏。','index.html',body,active='/',lang='zh-CN',og_title='全球商业洞察｜产业、市场与中国企业出海',og_desc='全球产业与市场研究，聚焦中国企业出海、供应链、技术与区域商业变化。中文首页，右侧设英文研究专栏。'))
  series_path='reports/e-invoicing/index.html'
  series_phases=[
@@ -744,10 +757,12 @@ def generate():
   elif slug=='global-machinery':sections='''<h2>海外竞争不止是产品比较</h2><p>阅读工程机械企业报告时，可以分别记录目标市场、销售渠道、售后服务与配件网络。先确定比较对象和业务范围，再评价策略差异。</p><h2>建立一张有依据的比较表</h2><ol><li><strong>市场：</strong> 比较相同地区与相同报告期间。</li><li><strong>渠道：</strong> 区分直营、代理、合作伙伴和租赁相关业务。</li><li><strong>服务：</strong> 查找维修、配件与本地运营的可核验信息。</li><li><strong>数字化：</strong> 区分已部署的产品能力与未来计划。</li></ol><h2>阅读顺序</h2><p>从竞争策略总览建立框架，再读南美与企业专题。涉及收入、份额、网点数量时，回到公司年度报告、公告和当地公开资料核对；不同会计期间或统计定义不能直接比较。</p>'''
   else:sections='''<h2>先定义业务问题，再讨论AI</h2><p>企业技术研究应从一个可以说明的业务任务开始：谁使用结果、现有流程有什么约束、哪些数据能够获得、如何检验效果。功能演示与可持续运行的业务系统，需要分别评估。</p><h2>用四个维度读案例</h2><ol><li><strong>流程：</strong> 输入、输出、审批和异常处理是什么？</li><li><strong>数据：</strong> 来源、质量、权限和更新频率是否明确？</li><li><strong>验证：</strong> 与什么基线比较，谁确认结果可用？</li><li><strong>运营：</strong> 系统集成、人工复核与维护成本由谁承担？</li></ol><h2>从行业场景回到流程</h2><p>可以先阅读能源或银行应用报告，再查阅ERP和制造流程专题。把方案中的能力说明与实际业务证据分开记录；历史文章中的产品版本与技术判断需要重新确认。</p>'''
   body='<div class="breadcrumb"><a href="/">首页</a> / <a href="/category/'+cat+'/">'+CATEGORIES[cat][0]+'</a> / 专题</div><article class="prose"><div class="eyebrow">RESEARCH GUIDE / 研究路线</div><h1>'+title+'</h1><p>'+desc+'</p>'+sections+'<p class="notice">以下为历史资料入口。涉及具体数字与政策时，请按正文日期和原始来源核验；专题编排不代表所有历史数据已更新。</p></article><div class="section-head"><h2>继续阅读</h2><a href="/category/'+cat+'/">查看栏目 →</a></div><div class="collection">'+cards(paths,by)+'</div>'
+  if slug=='warehousing':body+=longyan_service_panel()
   path=f'topics/{slug}/index.html';write(path,shell(title,desc,path,body,active=f'/category/{cat}/'))
  body=intro('MARKET & TOOLS','市场与工具','从可追溯的数据出发，在同一条时间线上理解市场与宏观。')+'<div class="hero" style="padding-top:0"><section class="tool-feature"><div class="eyebrow">INTERACTIVE / 交互数据</div><h2>Market Atlas</h2><p>比较美国主要指数、联邦基金利率、国债收益率、就业与GDP。支持历史区间选择和CSV导出。</p><p>月度观察；当前月份可能为暂值。数据来源、日期和计算方法见工具内说明。</p><a class="action" href="/mk/">打开 Market Atlas →</a></section><aside class="reading-note"><h3>先看口径，再看曲线。</h3><p>市场价格与宏观数据的频率和发布时间不同。历史修订值不等于当时已知的信息，指数价格变化也不等于含分红的总回报。</p><a class="text-link" href="/mk/#method">数据来源与方法 →</a></aside></div><div class="section-head"><h2>背景阅读</h2></div><div class="collection">'+cards(FEATURED['markets'],by)+'</div>'
  write('markets/index.html',shell('市场与工具','美国市场与宏观数据工具，以及利率、国债和经济背景阅读。','markets/index.html',body,active='/markets/'))
  body=intro('SELECTED RESEARCH','Global business, in context.','Explore archived English-language research on supply chains, enterprise technology and international business.')+'<p>These reports retain their original scope and assumptions. Check dates and primary sources before relying on figures or forecasts.</p><div class="collection">'+cards(ENGLISH,by)+'</div><p><a class="text-link" href="/archive/?q=&category=">Browse the full research archive →</a></p>'
+ body+=longyan_service_panel(english=True)
  write('en/index.html',shell('Selected English research','English-language reports on U.S. warehousing, enterprise AI and international business.','en/index.html',body,active='/en/',lang='en'))
  body=intro('MORE TOOLS','更多工具','研究之外，保留实用的小工具。')+'<div class="topics"><article class="topic"><div class="eyebrow">学习 / LEARNING</div><h3><a href="/tools/english/">30天英语口语训练</a></h3><p>每日听说练习、测验、错题复习与学习记录。进度保存在当前浏览器，建议定期导出备份。</p><a class="text-link" href="/tools/english/">继续今日练习 →</a></article><article class="topic"><div class="eyebrow">研究 / RESEARCH</div><h3><a href="/mk/">Market Atlas</a></h3><p>查看美国市场与宏观月度历史，比较趋势并导出数据。</p><a class="text-link" href="/mk/">打开数据工具 →</a></article></div>'
  write('tools/index.html',shell('更多工具','英语口语训练与市场研究工具入口。','tools/index.html',body,active='',ads=False))
@@ -793,3 +808,4 @@ def generate():
  archive_count=sum(1 for r in records if r.get('editorialStatus')=='archive')
  print(f'Built portal, {len(records)} catalog entries ({low_count} below 70; {archive_count} archived), {pages} archive pages and {len(set(locations))} sitemap URLs.')
 if __name__=='__main__':generate()
+
