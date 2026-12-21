@@ -713,6 +713,8 @@ def generate():
  records=scan();by={r['path']:r for r in records}
  write('assets/gbi/catalog.json',json.dumps(sorted(records,key=lambda r:(r['category']=='archive',r['title'])),ensure_ascii=False,separators=(',',':'))+'\n')
  body,lead_path=homepage(records,by)
+ # Keep the editor-selected Brazil solution visible across portal rebuilds.
+ body=body.replace('<div class="home-newspaper-grid">', "<section class=\"brazil-cover\" aria-label=\"巴西解决方案精选\"><div class=\"brazil-cover-copy\"><div class=\"brazil-label\">INOSSEM · BRAZIL SOLUTIONS</div><h2><a href=\"/brazil-processgo-eo-zh.html\">巴西财税与运营，连成一条业务链</a></h2><p>英诺森 ProcessGo Plus · EO 跨国企业版，连接进口单证、电子发票、税务申报与财务入账。</p><div class=\"brazil-languages\" aria-label=\"选择文章语言\"><a href=\"/brazil-processgo-eo-zh.html\">中文 →</a><a href=\"/brazil-processgo-eo-en.html\" lang=\"en\">English</a><a href=\"/brazil-processgo-eo-pt.html\" lang=\"pt-BR\">Português</a><a href=\"/brazil-processgo-eo-es.html\" lang=\"es\">Español</a></div></div><a class=\"brazil-cover-art\" href=\"/brazil-processgo-eo-zh.html\" aria-label=\"阅读巴西解决方案\"><img src=\"/assets/gbi/brazil-eo-illustration.svg\" width=\"1200\" height=\"520\" alt=\"里约海湾与港口的编辑插画\"><span>RIO DE JANEIRO · BRAZIL</span></a></section>"+'<div class="home-newspaper-grid">',1)
  body+=longyan_service_panel()
  write('index.html',shell('全球商业洞察｜产业、市场与中国企业出海','全球产业与市场研究，聚焦中国企业出海、供应链、技术与区域商业变化。中文首页，右侧设英文研究专栏。','index.html',body,active='/',lang='zh-CN',og_title='全球商业洞察｜产业、市场与中国企业出海',og_desc='全球产业与市场研究，聚焦中国企业出海、供应链、技术与区域商业变化。中文首页，右侧设英文研究专栏。'))
  series_path='reports/e-invoicing/index.html'
