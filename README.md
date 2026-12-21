@@ -26,3 +26,8 @@ Global Business Insight publishes Chinese-first research on markets, industry an
 英语训练继续加载根目录 `app.js`、`curriculum.js` 和 `style.css`。同一域名下保留 `nj-english-v1` 本地存储键，因此原有浏览器可继续使用原学习记录。更换域名、设备或浏览器仍需导出/导入备份。
 
 维护事项与后台接入见 `OPERATIONS.md`。原 Market Atlas 说明见 `mk/README.md`。
+
+## 龙焰服务介绍
+
+`/services/longyan/` 与 `/services/longyan/en.html` 是相互对应的中英文推广内容。生成器在首页、英文栏目和美国仓储专题展示明确标注的服务介绍入口；这些页面不进入研究评分或研究目录，站点地图保留可索引地址。配图与样式保存在 `assets/longyan/`。客户案例和优惠以正文来源及服务条件为准。
+
