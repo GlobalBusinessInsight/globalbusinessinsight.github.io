@@ -1,0 +1,3408 @@
+<!DOCTYPE html><html><head><style>html{font-family:'Google Sans Text Numerals','Google Sans Flex','Google Sans',sans-serif}button,input,select,textarea{font-family:inherit}</style></head><!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>羽动智析 AeroCourt AI — 羽毛球挥拍动作合理性与极速测量系统</title>
+  <style>
+    :root {
+      --bg-base: #090e1a;
+      --bg-panel: #111827;
+      --bg-panel-alt: #172136;
+      --bg-elevated: #1e293b;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.35);
+      --text-main: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --cyan: #06b6d4;
+      --cyan-soft: rgba(6, 182, 212, 0.15);
+      --gold: #f59e0b;
+      --gold-soft: rgba(245, 158, 11, 0.16);
+      --coral: #f43f5e;
+      --coral-soft: rgba(244, 63, 94, 0.15);
+      --indigo: #6366f1;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 14px 34px -10px rgba(0, 0, 0, 0.55);
+      --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    [data-theme="light"] {
+      --bg-base: #f1f5f9;
+      --bg-panel: #ffffff;
+      --bg-panel-alt: #f8fafc;
+      --bg-elevated: #e2e8f0;
+      --border: rgba(15, 23, 42, 0.1);
+      --border-strong: rgba(2, 132, 199, 0.35);
+      --text-main: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --shadow: 0 10px 26px -8px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: radial-gradient(circle at 15% 0%, rgba(6, 182, 212, 0.09), transparent 38%),
+                  radial-gradient(circle at 85% 5%, rgba(16, 185, 129, 0.08), transparent 36%),
+                  var(--bg-base);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(17, 24, 39, 0.86);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    [data-theme="light"] .app-header {
+      background: rgba(255, 255, 255, 0.88);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--emerald), var(--cyan));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+      flex-shrink: 0;
+    }
+    .brand-icon svg {
+      width: 23px;
+      height: 23px;
+      color: #04131a;
+    }
+    .brand-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .engine-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+    .engine-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 8px var(--gold);
+    }
+    .engine-pill.ready .engine-dot {
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+    }
+    .engine-pill.fallback .engine-dot {
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons & Inputs */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-panel-alt);
+      color: var(--text-main);
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) {
+      border-color: var(--cyan);
+      transform: translateY(-1px);
+    }
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #059669, #0284c7);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(6, 182, 212, 0.28);
+    }
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+      border-color: #34d399;
+    }
+    .btn-danger {
+      background: var(--coral-soft);
+      border-color: rgba(244, 63, 94, 0.4);
+      color: #fb7185;
+    }
+    [data-theme="light"] .btn-danger {
+      color: #e11d48;
+    }
+    .btn-gold {
+      background: var(--gold-soft);
+      border-color: rgba(245, 158, 11, 0.42);
+      color: #fbbf24;
+    }
+    [data-theme="light"] .btn-gold {
+      color: #b45309;
+    }
+    .btn.active-toggle {
+      background: var(--emerald-soft);
+      border-color: var(--emerald);
+      color: var(--emerald);
+    }
+
+    /* Control Strip */
+    .container {
+      max-width: 1560px;
+      margin: 0 auto;
+      padding: 16px 20px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .control-bar {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 14px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .ctrl-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .ctrl-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .ctrl-input, .ctrl-select {
+      height: 35px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-panel-alt);
+      color: var(--text-main);
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+    .ctrl-input:focus, .ctrl-select:focus {
+      border-color: var(--cyan);
+    }
+    .ctrl-input[type="number"] {
+      width: 82px;
+    }
+    .ctrl-select.cam-select {
+      min-width: 220px;
+      max-width: 290px;
+    }
+
+    .ctrl-divider {
+      width: 1px;
+      height: 38px;
+      background: var(--border);
+      align-self: center;
+    }
+
+    /* Main Grid */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 1180px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .ctrl-divider {
+        display: none;
+      }
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .panel-title {
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .panel-badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      background: var(--cyan-soft);
+      color: var(--cyan);
+      border: 1px solid rgba(6, 182, 212, 0.28);
+    }
+
+    /* Stage / Video Canvas */
+    .vision-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #050811;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    #sourceVideo {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #visionCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* HUD Overlays */
+    .stage-hud-top {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      gap: 10px;
+      z-index: 10;
+    }
+
+    .hud-chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .hud-chip {
+      background: rgba(9, 14, 26, 0.78);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      color: #f8fafc;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .hud-chip.state-swing {
+      border-color: var(--gold);
+      background: rgba(245, 158, 11, 0.24);
+      color: #fde68a;
+    }
+    .hud-chip.state-impact {
+      border-color: var(--coral);
+      background: rgba(244, 63, 94, 0.28);
+      color: #fecdd3;
+    }
+
+    .hud-live-speed {
+      background: rgba(9, 14, 26, 0.82);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(6, 182, 212, 0.36);
+      border-radius: 10px;
+      padding: 7px 12px;
+      text-align: right;
+      color: #f8fafc;
+    }
+    .hud-live-speed .lbl {
+      font-size: 10px;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .hud-live-speed .val {
+      font-size: 22px;
+      font-weight: 800;
+      color: #38bdf8;
+      line-height: 1.15;
+    }
+
+    /* Standby Guide Overlay */
+    .stage-standby {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 42%, rgba(15, 23, 42, 0.86), rgba(5, 8, 17, 0.95));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      z-index: 15;
+      transition: opacity 0.25s ease;
+    }
+    .stage-standby.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .standby-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: #f8fafc;
+    }
+    .standby-desc {
+      max-width: 560px;
+      font-size: 13px;
+      color: #94a3b8;
+      margin-bottom: 18px;
+      line-height: 1.65;
+    }
+    .standby-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .demo-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .demo-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Video Controls Bar (for uploaded phone video) */
+    .video-playback-bar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: var(--bg-panel-alt);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .video-playback-bar.visible {
+      display: flex;
+    }
+
+    /* Keyframe Snapshots */
+    .snapshot-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .snapshot-card {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+    .snapshot-card.peak-highlight {
+      border-color: rgba(245, 158, 11, 0.55);
+    }
+    .snapshot-canvas {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #060a14;
+      display: block;
+    }
+    .snapshot-meta {
+      padding: 7px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+    .snapshot-stage-lbl {
+      font-weight: 600;
+      color: var(--text-main);
+    }
+    .snapshot-val {
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    /* KPI Telemetry Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .kpi-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .kpi-card.max-speed-card {
+      background: linear-gradient(145deg, rgba(245, 158, 11, 0.14), var(--bg-panel) 62%);
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+    .kpi-card.score-card {
+      background: linear-gradient(145deg, rgba(16, 185, 129, 0.13), var(--bg-panel) 62%);
+      border-color: rgba(16, 185, 129, 0.38);
+    }
+    .kpi-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+    .kpi-main {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .kpi-number {
+      font-size: 32px;
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+    }
+    .max-speed-card .kpi-number {
+      color: var(--gold);
+    }
+    .score-card .kpi-number {
+      color: var(--emerald);
+    }
+    .kpi-unit {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .grade-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    /* Radar + Coaching Summary Layout */
+    .score-overview-row {
+      display: grid;
+      grid-template-columns: 210px 1fr;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    @media (max-width: 640px) {
+      .score-overview-row {
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+      .snapshot-grid, .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .coach-summary-box {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--emerald);
+      border-radius: var(--radius-sm);
+      padding: 11px 13px;
+      width: 100%;
+    }
+    .coach-summary-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 5px;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .coach-summary-text {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* 5-Dimension Rubric List */
+    .rubric-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .rubric-item {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+    }
+    .rubric-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+    .rubric-name {
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .rubric-score-txt {
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      background: rgba(148, 163, 184, 0.16);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 7px;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan), var(--emerald));
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .rubric-metrics {
+      font-size: 11.5px;
+      color: var(--cyan);
+      margin-bottom: 4px;
+      font-family: var(--font-mono);
+    }
+    .rubric-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.52;
+    }
+
+    /* Accordion for Scoring Standard Details */
+    details.standard-doc {
+      margin-top: 12px;
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    details.standard-doc summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--text-main);
+      user-select: none;
+    }
+    details.standard-doc .doc-body {
+      margin-top: 8px;
+      line-height: 1.65;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* History Table */
+    .table-wrap {
+      max-height: 270px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    table.swing-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      text-align: left;
+    }
+    table.swing-table th {
+      position: sticky;
+      top: 0;
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      padding: 8px 10px;
+      font-weight: 600;
+      font-size: 11.5px;
+      border-bottom: 1px solid var(--border);
+    }
+    table.swing-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+    table.swing-table tr:hover td {
+      background: rgba(6, 182, 212, 0.08);
+    }
+    table.swing-table tr.fastest-row td {
+      background: rgba(245, 158, 11, 0.11);
+    }
+    table.swing-table tr.selected-row td {
+      outline: 1px solid var(--cyan);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 17, 0.76);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      max-width: 720px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 22px 24px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.65);
+    }
+    .modal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+    }
+    @media (max-width: 640px) {
+      .modal-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .guide-box {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+    }
+    .guide-box h4 {
+      font-size: 13.5px;
+      margin-bottom: 6px;
+      color: var(--cyan);
+    }
+    .guide-box p, .guide-box li {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+    .guide-box ul {
+      padding-left: 16px;
+    }
+
+    .app-footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 8px 16px 24px;
+    }
+    .app-footer a {
+      color: var(--cyan);
+      text-decoration: none;
+    }
+    .app-footer a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="15.5" cy="8.5" r="5.5"></circle>
+          <path d="M11.5 12.5L4 20"></path>
+          <path d="M13 6l5 5"></path>
+          <path d="M12 9l5 5"></path>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">
+          羽动智析 AeroCourt AI
+          <span class="panel-badge">100分动作诊断 + 极速捕捉</span>
+        </div>
+        <div class="brand-sub">支持电脑内置摄像头 · 外接手机高清/高帧率镜头 · 手机慢动作视频测速分析</div>
+      </div>
+    </div>
+
+    <div id="engineStatusPill" class="engine-pill">
+      <span class="engine-dot"></span>
+      <span id="engineStatusText">正在初始化视觉动作捕捉引擎...</span>
+    </div>
+
+    <div class="header-actions">
+      <button id="btnPhoneGuide" class="btn" type="button">📱 外接手机摄像头指南</button>
+      <button id="btnVoiceToggle" class="btn active-toggle" type="button" title="挥拍完成后自动语音播报速度与得分，方便远离屏幕训练">🔊 语音报速: 开</button>
+      <button id="btnExportData" class="btn" type="button">📥 导出训练报告 (CSV)</button>
+      <button id="btnThemeToggle" class="btn" type="button">🌗 浅色/深色</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Device & Calibration Toolbar -->
+    <section class="control-bar" aria-label="摄像头选择与标定参数">
+      <div class="ctrl-group">
+        <label class="ctrl-label" for="cameraSelect">🎥 视频输入设备（电脑镜头 / 外接手机摄像头）</label>
+        <div style="display:flex; gap:6px;">
+          <select id="cameraSelect" class="ctrl-select cam-select">
+            <option value="">点击“启动摄像头”或刷新获取设备列表...</option>
+          </select>
+          <button id="btnRefreshCams" class="btn" type="button" title="插上手机或开启虚拟摄像头后点击刷新">🔄 刷新</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <label class="ctrl-label" for="fpsPresetSelect">⚡ 采集帧率与分辨率</label>
+        <select id="fpsPresetSelect" class="ctrl-select">
+          <option value="720p60" selected>高速优先 720p (60~120fps 推荐)</option>
+          <option value="1080p60">超清画质 1080p (60fps)</option>
+          <option value="480p120">极速低延迟 480p (最高帧率)</option>
+        </select>
+      </div>
+
+      <div style="display:flex; gap:8px; align-self:flex-end;">
+        <button id="btnToggleCamera" class="btn btn-primary" type="button">▶ 启动摄像头采集</button>
+        <label class="btn" style="cursor:pointer;">
+          📂 导入手机视频
+          <input id="videoFileInput" type="file" accept="video/*" style="display:none;" />
+        </label>
+      </div>
+
+      <div class="ctrl-divider"></div>
+
+      <div class="ctrl-group">
+        <label class="ctrl-label" for="handednessSelect">✋ 持拍手</label>
+        <select id="handednessSelect" class="ctrl-select">
+          <option value="right" selected>右手持拍</option>
+          <option value="left">左手持拍</option>
+        </select>
+      </div>
+
+      <div class="ctrl-group">
+        <label class="ctrl-label" for="strokeTypeSelect">🏸 目标挥拍技术</label>
+        <select id="strokeTypeSelect" class="ctrl-select">
+          <option value="smash" selected>正手杀球 (Smash)</option>
+          <option value="clear">正手高远球 (Clear)</option>
+          <option value="drive">平抽快挡 (Drive)</option>
+        </select>
+      </div>
+
+      <div class="ctrl-group">
+        <label class="ctrl-label" for="heightInput">📏 练习者身高(cm)</label>
+        <input id="heightInput" class="ctrl-input tabular" type="number" min="120" max="225" step="1" value="175" />
+      </div>
+
+      <div class="ctrl-group">
+        <label class="ctrl-label" for="racketLenInput">🏸 球拍长度(cm)</label>
+        <input id="racketLenInput" class="ctrl-input tabular" type="number" min="55" max="72" step="0.5" value="67.5" />
+      </div>
+
+      <div class="ctrl-group">
+        <label class="ctrl-label" for="triggerSpeedInput">🎯 挥拍触发阈值(km/h)</label>
+        <input id="triggerSpeedInput" class="ctrl-input tabular" type="number" min="12" max="75" step="2" value="24" />
+      </div>
+
+      <div class="ctrl-group">
+        <label class="ctrl-label">🪞 画面设置</label>
+        <button id="btnMirrorToggle" class="btn active-toggle" type="button">镜像翻转: 开</button>
+      </div>
+    </section>
+
+    <!-- Main 2-Column Studio -->
+    <div class="workspace-grid">
+      <!-- LEFT COLUMN: Vision Viewport + Velocity Chart + Keyframe Snapshots -->
+      <div class="col-stack">
+        <section class="panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              👁️ 实时骨骼捕捉与拍头热力轨迹视窗
+              <span id="sourceModeBadge" class="panel-badge">待命模式</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; font-size:12px; color:var(--text-secondary);">
+              <span>躯干空间标定: <strong id="calibScaleReadout" class="tabular">-- px/m</strong></span>
+              <span>采集帧率: <strong id="fpsReadout" class="tabular">-- FPS</strong></span>
+            </div>
+          </div>
+
+          <div class="vision-stage">
+            <video id="sourceVideo" playsinline muted></video>
+            <canvas id="visionCanvas" width="1280" height="720"></canvas>
+
+            <!-- Live HUD -->
+            <div class="stage-hud-top">
+              <div class="hud-chip-group">
+                <div id="hudSwingState" class="hud-chip">● 状态: 待命准备</div>
+                <div id="hudAngles" class="hud-chip tabular">肘角: --° | 架拍角: --° | 侧身转体: --%</div>
+              </div>
+              <div class="hud-live-speed">
+                <div class="lbl">瞬时拍头速度</div>
+                <div class="val tabular"><span id="hudInstantSpeed">0.0</span> <span style="font-size:12px;font-weight:600;">km/h</span></div>
+              </div>
+            </div>
+
+            <!-- Initial / Standby Overlay -->
+            <div id="stageStandbyOverlay" class="stage-standby">
+              <div class="standby-title">连接电脑摄像头或外接手机镜头，开始挥拍实测</div>
+              <p class="standby-desc">
+                <strong>最佳机位建议：</strong>将摄像头置于持拍侧斜前方或正侧面 <strong>45°～90°</strong>，距离身体约 <strong>2.2～3.0 米</strong>，确保头顶最高挥拍点与球拍完整入镜；外接手机镜头建议开启 <strong>60fps</strong> 或直接导入手机 <strong>120/240fps 慢动作视频</strong> 获得最高测速精度。
+              </p>
+              <div class="standby-actions">
+                <button id="btnOverlayStartCam" class="btn btn-primary" type="button">🎥 立即开启摄像头</button>
+                <button id="btnOverlayPhoneHelp" class="btn" type="button">📱 如何用手机当电脑外接摄像头？</button>
+                <button id="btnOverlayDemoPro" class="btn btn-gold" type="button">⚡ 运行 AI 仿真演示（免摄像头即刻体验）</button>
+              </div>
+              <div style="font-size:12px; color:#64748b;">所有视频流均在浏览器本地实时计算，不上传任何云端服务器，严格保护隐私安全</div>
+            </div>
+          </div>
+
+          <!-- Video Playback & Slow-Mo Multiplier Bar (shown when a phone video file is imported) -->
+          <div id="videoPlaybackBar" class="video-playback-bar">
+            <button id="btnVideoPlayPause" class="btn btn-primary" type="button">⏸ 暂停视频</button>
+            <button id="btnVideoReplay" class="btn" type="button">↺ 重新播放分析</button>
+            <div style="display:flex; align-items:center; gap:6px; margin-left:auto;">
+              <label for="slowMoSelect" style="font-size:12px; color:var(--text-secondary); font-weight:600;">手机慢动作还原倍率:</label>
+              <select id="slowMoSelect" class="ctrl-select">
+                <option value="1" selected>1x 正常帧率视频 (30/60fps)</option>
+                <option value="2">2x 慢动作视频 (120fps 录 -> 60fps 播)</option>
+                <option value="4">4x 慢动作视频 (120fps->30fps 或 240fps->60fps)</option>
+                <option value="8">8x 超慢动作视频 (240fps 录 -> 30fps 播)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Interactive Simulation Demo Bar -->
+          <div class="demo-bar">
+            <div style="font-size:12.5px; color:var(--text-secondary); font-weight:600;">
+              🧪 内置标准/业余挥拍运动学仿真测试（验证 100 分评分逻辑与最快速度捕捉）：
+            </div>
+            <div class="demo-btns">
+              <button class="btn demo-trigger" data-preset="pro" type="button">🏆 示范1: 专业标准鞭打杀球</button>
+              <button class="btn demo-trigger" data-preset="club" type="button">⚡ 示范2: 进阶规范挥拍</button>
+              <button class="btn demo-trigger" data-preset="amateur" type="button">⚠️ 示范3: 业余塌肘屈臂错误</button>
+              <button id="btnDemoCombo" class="btn btn-gold" type="button">🔁 连续3拍对比测速</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Velocity & Acceleration Waveform -->
+        <section class="panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              📈 挥拍速度与鞭打加速时序曲线
+              <span id="curveSwingLabel" class="panel-badge">等待挥拍数据</span>
+            </div>
+            <div style="display:flex; gap:14px; font-size:12px; color:var(--text-secondary);">
+              <span><span style="color:#f59e0b;">●</span> 拍头线速度 (km/h)</span>
+              <span><span style="color:#06b6d4;">●</span> 手腕线速度 (km/h)</span>
+              <span><span style="color:#f43f5e;">⚡</span> 最高速极值点</span>
+            </div>
+          </div>
+          <canvas id="velocityChartCanvas" width="880" height="215" style="width:100%; height:215px; display:block;"></canvas>
+        </section>
+
+        <!-- Fastest Swing 3-Stage Keyframe Snapshots -->
+        <section class="panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              📸 关键动作三阶段定格抓拍
+              <span id="snapshotModeBadge" class="panel-badge">自动锁定最快挥拍瞬间</span>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button id="btnSnapViewFastest" class="btn active-toggle" type="button" style="padding:4px 10px; font-size:12px;">🏆 查看最快纪录一拍</button>
+              <button id="btnSnapViewLatest" class="btn" type="button" style="padding:4px 10px; font-size:12px;">🕒 查看最近一拍</button>
+            </div>
+          </div>
+          <div class="snapshot-grid">
+            <div class="snapshot-card">
+              <canvas id="snapPrepCanvas" class="snapshot-canvas" width="320" height="180"></canvas>
+              <div class="snapshot-meta">
+                <span class="snapshot-stage-lbl">① 架拍引拍蓄力</span>
+                <span id="snapPrepMeta" class="tabular" style="color:var(--text-secondary);">抬肘 --°</span>
+              </div>
+            </div>
+            <div class="snapshot-card peak-highlight">
+              <canvas id="snapImpactCanvas" class="snapshot-canvas" width="320" height="180"></canvas>
+              <div class="snapshot-meta">
+                <span class="snapshot-stage-lbl">② ⚡最高速击球瞬间</span>
+                <span id="snapImpactMeta" class="snapshot-val tabular">-- km/h</span>
+              </div>
+            </div>
+            <div class="snapshot-card">
+              <canvas id="snapFollowCanvas" class="snapshot-canvas" width="320" height="180"></canvas>
+              <div class="snapshot-meta">
+                <span class="snapshot-stage-lbl">③ 跨中线随挥卸力</span>
+                <span id="snapFollowMeta" class="tabular" style="color:var(--text-secondary);">卸力 --</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN: Speed KPIs + 100-Point Rationality Breakdown + History -->
+      <div class="col-stack">
+        <!-- 4 Top Telemetry Cards -->
+        <div class="kpi-grid">
+          <div class="kpi-card max-speed-card">
+            <div class="kpi-top">
+              <span>🏆 最快挥拍速度纪录 (MAX)</span>
+              <button id="btnResetRecord" class="btn" type="button" style="padding:2px 8px; font-size:11px;">重置纪录</button>
+            </div>
+            <div class="kpi-main">
+              <span id="kpiMaxSpeed" class="kpi-number tabular">0.0</span>
+              <span class="kpi-unit">km/h</span>
+            </div>
+            <div class="kpi-sub">
+              <span id="kpiMaxSpeedMs" class="tabular">折合 0.0 m/s</span>
+              <span id="kpiSpeedTier" class="panel-badge" style="background:var(--gold-soft);color:var(--gold);border-color:rgba(245,158,11,0.35);">尚无记录</span>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span>⚡ 本次挥拍峰值速度</span>
+              <span id="kpiSwingIndexTag" class="tabular">第 0 拍</span>
+            </div>
+            <div class="kpi-main">
+              <span id="kpiCurrentSpeed" class="kpi-number tabular" style="color:var(--cyan);">0.0</span>
+              <span class="kpi-unit">km/h</span>
+            </div>
+            <div class="kpi-sub tabular">
+              <span id="kpiWristSpeed">手腕: 0.0 km/h</span>
+              <span id="kpiWhipRatio">鞭打增益: --x</span>
+            </div>
+          </div>
+
+          <div class="kpi-card score-card">
+            <div class="kpi-top">
+              <span>🎯 挥拍动作合理性评分</span>
+              <span>满分 100 分</span>
+            </div>
+            <div class="kpi-main">
+              <span id="kpiCurrentScore" class="kpi-number tabular">--</span>
+              <span class="kpi-unit">/ 100 分</span>
+            </div>
+            <div class="kpi-sub">
+              <span id="kpiGradeBadge" class="grade-pill">等待挥拍评估</span>
+              <span id="kpiStrokeName" style="font-size:12px;">正手杀球标准</span>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span>📊 本组训练统计均值</span>
+              <span id="kpiSwingCount" class="tabular">共 0 次挥拍</span>
+            </div>
+            <div class="kpi-main">
+              <span id="kpiAvgSpeed" class="kpi-number tabular" style="font-size:26px;">0.0</span>
+              <span class="kpi-unit">km/h 均速</span>
+            </div>
+            <div class="kpi-sub tabular">
+              <span id="kpiAvgScore">平均得分: -- 分</span>
+              <span id="kpiPeakAccel">峰值加速: -- m/s²</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 100-Point Biomechanical Scoring Panel -->
+        <section class="panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              🧬 挥拍动作合理性分析与打分说明
+              <span class="panel-badge">五维 100 分制量化评估</span>
+            </div>
+          </div>
+
+          <div class="score-overview-row">
+            <canvas id="radarChartCanvas" width="210" height="200" style="width:210px; height:200px;"></canvas>
+            <div class="coach-summary-box">
+              <div class="coach-summary-title">
+                <span>📋 AI 动作诊断总评与改进处方</span>
+                <span id="coachSummaryTag" class="tabular" style="font-size:11.5px; color:var(--emerald);">待采集</span>
+              </div>
+              <div id="coachSummaryText" class="coach-summary-text">
+                启动摄像头挥拍或点击左侧<strong>“运行 AI 仿真演示”</strong>后，系统将基于肩、肘、腕、髋三维关节运动链，从架拍引拍、蹬转鞭打、最高击球点、内旋闪动及随挥卸力五个维度输出 100 分制逐项打分说明与纠偏建议。
+              </div>
+            </div>
+          </div>
+
+          <!-- 5 Dimensions Breakdown -->
+          <div id="rubricContainer" class="rubric-list">
+            <!-- Populated dynamically by JS -->
+          </div>
+
+          <details class="standard-doc">
+            <summary>📖 查看《100分制挥拍合理性评分标准》与《摄像头拍头测速物理原理》说明</summary>
+            <div class="doc-body">
+              <p><strong>一、100分制五维生物力学打分体系：</strong></p>
+              <p>1. <strong>架拍与引拍蓄力（20分）</strong>：评估非持拍侧转体架拍时大臂抬肘角（杀球/高远球标准 95°～140°）与引拍倒拍时肘关节折叠蓄力角（标准 55°～100°），杜绝“塌肘架拍”与“直臂抡拍”。</p>
+              <p>2. <strong>蹬转与鞭打发力链（20分）</strong>：检测双肩/髋部转体幅度及“肩→肘→腕→拍头”近端向远端依次加速的动力链鞭打增益比（标准拍头/手腕速度比 1.65x～2.65x）。</p>
+              <p>3. <strong>最高击球点与手臂伸展（25分）</strong>：测量峰值极速瞬间的手腕相对肩/头顶高度，以及击球瞬间肘关节伸展角（高远/杀球标准 155°～178°），杜绝“屈肘缩手低点被动击球”。</p>
+              <p>4. <strong>内旋闪动加速爆发（20分）</strong>：计算击球瞬间的急停闪动脉冲比（峰值速度 ÷ 挥拍周期均速）与角加速度，衡量引拍放松到击球瞬间小臂内旋手指抓紧的寸劲爆发。</p>
+              <p>5. <strong>随挥卸力与重心稳定（15分）</strong>：评估击球后持拍手是否顺势跨过身体中线向非持拍侧腰腹自然缓冲卸力（预防肩袖/手腕损伤），以及击球前后躯干重心偏移稳定性。</p>
+              <p><strong>二、拍头速度与最快速度测量模型：</strong>结合练习者身高人体工学比例（躯干长 ≈ 0.288×身高，上臂 ≈ 0.186×身高）动态标定画面像素-真实米比例尺，融合手腕三维平移速度、前臂-手掌角速度杠杆（球拍长 67.5cm）及拍头区域帧间差分高速光流前沿，精确测算每一次挥拍的峰值拍头线速度并自动锁定历史最快纪录。注：拍头挥速（通常业余 90～180 km/h，专业 220～290 km/h）乘以拍线弹性恢复系数（约 1.3～1.45）即为羽毛球初速度。</p>
+            </div>
+          </details>
+        </section>
+
+        <!-- Swing History Log -->
+        <section class="panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              🗂️ 挥拍历史记录与最快排名
+              <span style="font-size:11.5px; font-weight:400; color:var(--text-secondary);">点击任意行可回看该拍曲线与分项得分</span>
+            </div>
+            <button id="btnClearHistory" class="btn" type="button" style="padding:4px 10px; font-size:12px;">清空列表</button>
+          </div>
+          <div class="table-wrap">
+            <table class="swing-table">
+              <thead>
+                <tr>
+                  <th>拍序</th>
+                  <th>时间</th>
+                  <th>类型</th>
+                  <th>峰值拍头速度</th>
+                  <th>手腕速度</th>
+                  <th>合理性得分</th>
+                  <th>关键特征诊断</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody">
+                <tr>
+                  <td colspan="7" style="text-align:center; color:var(--text-muted); padding:22px; cursor:default;">
+                    暂无挥拍记录 — 开启摄像头挥拍或运行左侧仿真演示即可自动记录
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="app-footer">
+    羽动智析 AeroCourt AI · 实时浏览器端计算机视觉运动生物力学分析系统 · 骨骼检测驱动基于 <a href="https://www.npmjs.com/package/@mediapipe/tasks-vision">Google MediaPipe Pose Landmarker</a> 与高速帧差光流融合算法
+  </footer>
+
+  <!-- External Phone Camera Connection Guide Modal -->
+  <div id="phoneGuideModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:12px;">
+        <h3 id="modalTitle" style="font-size:17px;">📱 电脑外接手机摄像头 & 高精度测速配置指南</h3>
+        <button id="btnCloseModal" class="btn" type="button">✕ 关闭</button>
+      </div>
+      <p style="font-size:13px; color:var(--text-secondary); margin-top:12px;">
+        手机后置主摄/超广角镜头的快门速度与帧率（60fps/120fps/240fps）普遍优于普通笔记本内置摄像头，用来捕捉羽毛球高速挥拍效果极佳。支持以下三种接入方式：
+      </p>
+      <div class="modal-grid">
+        <div class="guide-box">
+          <h4>方案一：iPhone + Mac 连续互通相机（免装软件）</h4>
+          <ul>
+            <li>确保 iPhone 与 Mac 登录同一 Apple ID 且开启蓝牙与 Wi-Fi（或直接用数据线连接）。</li>
+            <li>将 iPhone 横屏固定在支架上，点击本页<strong>“启动摄像头采集”</strong>并授权。</li>
+            <li>在左上角<strong>“视频输入设备”</strong>下拉框中直接选择 <code>iPhone 相机</code> 即可开启 60fps 高清采集。</li>
+          </ul>
+        </div>
+        <div class="guide-box">
+          <h4>方案二：Android / iPhone + Windows / Mac 虚拟摄像头</h4>
+          <ul>
+            <li>在手机与电脑端安装免费工具 <strong>DroidCam</strong>、<strong>Iriun Webcam</strong> 或 <strong>Camo Studio</strong>。</li>
+            <li>推荐使用 <strong>USB 数据线直连</strong>（延迟最低、无卡顿），在软件中将帧率设为 <strong>720p @ 60FPS</strong>。</li>
+            <li>连接成功后点击本页<strong>“🔄 刷新”</strong>按钮，在下拉菜单选择对应手机虚拟摄像头即可。</li>
+          </ul>
+        </div>
+        <div class="guide-box">
+          <h4>方案三：手机 120/240fps 慢动作视频导入（最高精度）</h4>
+          <ul>
+            <li>普通 30fps 摄像头每帧间隔 33ms，高速杀球容易出现拍头拖影或漏采最高速点。</li>
+            <li>直接打开手机系统相机<strong>“慢动作 (Slo-Mo 120fps 或 240fps)”</strong>拍下挥拍过程。</li>
+            <li>点击工具栏<strong>“📂 导入手机视频”</strong>，在视频下方选择对应慢动作倍率（如 240fps 录 30fps 播选 <code>8x</code>，60fps 播选 <code>4x</code>），即可还原实验室级真实极速！</li>
+          </ul>
+        </div>
+        <div class="guide-box">
+          <h4>📐 场地机位摆放黄金标准</h4>
+          <ul>
+            <li><strong>拍摄角度：</strong>放置在持拍手同侧斜前方或正侧面（45°～90°），最利于同时观测转体侧身、抬肘引拍折叠角与最高击球点伸展度。</li>
+            <li><strong>拍摄距离：</strong>距离人体 <strong>2.2～3.0 米</strong>，保证手臂向头顶上方完全伸直举起球拍时，拍头仍在画面内不裁切。</li>
+            <li><strong>光线要求：</strong>开启室内明亮顶灯或球馆照明，充足光线可大幅提高摄像头快门速度、消除球拍残影。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    /***************************************************************************
+     * 羽动智析 AeroCourt AI — 核心计算机视觉、生物力学 100 分评分与拍头极速测量引擎
+     ***************************************************************************/
+
+    // --- DOM References ---
+    const videoEl = document.getElementById('sourceVideo');
+    const visionCanvas = document.getElementById('visionCanvas');
+    const ctx = visionCanvas.getContext('2d');
+    const velocityCanvas = document.getElementById('velocityChartCanvas');
+    const velCtx = velocityCanvas.getContext('2d');
+    const radarCanvas = document.getElementById('radarChartCanvas');
+    const radarCtx = radarCanvas.getContext('2d');
+
+    const snapCanvases = {
+      prep: document.getElementById('snapPrepCanvas'),
+      impact: document.getElementById('snapImpactCanvas'),
+      follow: document.getElementById('snapFollowCanvas')
+    };
+
+    const engineStatusPill = document.getElementById('engineStatusPill');
+    const engineStatusText = document.getElementById('engineStatusText');
+    const cameraSelect = document.getElementById('cameraSelect');
+    const fpsPresetSelect = document.getElementById('fpsPresetSelect');
+    const handednessSelect = document.getElementById('handednessSelect');
+    const strokeTypeSelect = document.getElementById('strokeTypeSelect');
+    const heightInput = document.getElementById('heightInput');
+    const racketLenInput = document.getElementById('racketLenInput');
+    const triggerSpeedInput = document.getElementById('triggerSpeedInput');
+    const slowMoSelect = document.getElementById('slowMoSelect');
+
+    const btnToggleCamera = document.getElementById('btnToggleCamera');
+    const btnRefreshCams = document.getElementById('btnRefreshCams');
+    const videoFileInput = document.getElementById('videoFileInput');
+    const btnMirrorToggle = document.getElementById('btnMirrorToggle');
+    const btnVoiceToggle = document.getElementById('btnVoiceToggle');
+    const btnThemeToggle = document.getElementById('btnThemeToggle');
+    const btnExportData = document.getElementById('btnExportData');
+    const btnResetRecord = document.getElementById('btnResetRecord');
+    const btnClearHistory = document.getElementById('btnClearHistory');
+
+    const stageStandbyOverlay = document.getElementById('stageStandbyOverlay');
+    const videoPlaybackBar = document.getElementById('videoPlaybackBar');
+    const btnVideoPlayPause = document.getElementById('btnVideoPlayPause');
+    const btnVideoReplay = document.getElementById('btnVideoReplay');
+
+    // Offscreen low-res canvas for high-speed optical racket-head motion differential tracking
+    const motionCanvas = document.createElement('canvas');
+    motionCanvas.width = 240;
+    motionCanvas.height = 135;
+    const motionCtx = motionCanvas.getContext('2d', { willReadFrequently: true });
+    let prevMotionGray = null;
+
+    // Offscreen frame buffer for capturing clean keyframe snapshots
+    const frameSnapBuffer = document.createElement('canvas');
+    frameSnapBuffer.width = 480;
+    frameSnapBuffer.height = 270;
+    const frameSnapCtx = frameSnapBuffer.getContext('2d');
+
+    // --- Application State ---
+    const state = {
+      engineMode: 'loading', // 'mediapipe' | 'optical_fallback' | 'loading'
+      poseLandmarker: null,
+      lastMpTimestamp: 0,
+
+      sourceMode: 'idle', // 'idle' | 'camera' | 'video' | 'demo'
+      mediaStream: null,
+      animFrameId: null,
+      mirror: true,
+      voiceEnabled: true,
+      theme: 'dark',
+
+      // Timing & FPS
+      lastFrameWallMs: 0,
+      lastVideoTimeS: -1,
+      measuredFps: 60,
+      pixelsPerMeter: 260, // dynamically calibrated from user height & skeleton torso/arm
+
+      // Continuous Ring Buffer (~2.2 seconds @ 60fps = 140 frames)
+      frameHistory: [],
+      trailPoints: [], // recent racket-head positions with speed for thermal ribbon
+      lastPeakPin: null, // { x, y, speedKmh, ts }
+
+      // Swing Detection State Machine
+      swingPhase: 'IDLE', // 'IDLE' | 'SWINGING' | 'FOLLOW_THROUGH'
+      activeSwingFrames: [],
+      activePeakSpeed: 0,
+      activePeakIdx: -1,
+      cooldownUntilMs: 0,
+
+      // Session Records
+      swings: [],
+      fastestSwing: null,
+      selectedSwingId: null,
+      snapshotViewMode: 'fastest', // 'fastest' | 'latest'
+
+      // Demo Simulation State
+      demoActive: false,
+      demoQueue: [],
+      demoStartMs: 0,
+      demoPreset: 'pro'
+    };
+
+    // Default Empty Rubric Definitions (100 Points Total: 20 + 20 + 25 + 20 + 15)
+    const RUBRIC_TEMPLATE = [
+      {
+        key: 'prep',
+        name: '1. 架拍与引拍蓄力',
+        maxScore: 20,
+        score: null,
+        metricsText: '等待测量：架拍抬肘角 / 引拍倒拍肘折叠角',
+        desc: '评估准备阶段双肩侧身架拍高度（大臂抬肘 95°~140°）与引拍时小臂后倒折叠蓄力程度（肘角 55°~100°）。'
+      },
+      {
+        key: 'chain',
+        name: '2. 蹬转与鞭打发力链',
+        maxScore: 20,
+        score: null,
+        metricsText: '等待测量：躯干转体幅度 / 拍头-手腕鞭打增益比',
+        desc: '评估髋肩转体带动大臂、前臂、手腕依次加速的动力链传递效率，理想鞭打速度增益为 1.65x~2.65x。'
+      },
+      {
+        key: 'impact',
+        name: '3. 最高击球点与伸展度',
+        maxScore: 25,
+        score: null,
+        metricsText: '等待测量：极速点肘关节伸展角 / 击球点相对肩高',
+        desc: '核心权重项：评估最高速击球瞬间手臂是否充分伸展（高远/杀球肘角 155°~178°）并抢占高击球点。'
+      },
+      {
+        key: 'snap',
+        name: '4. 内旋闪动加速爆发',
+        maxScore: 20,
+        score: null,
+        metricsText: '等待测量：闪动速度脉冲比 / 峰值角加速度',
+        desc: '评估引拍放松到击球瞬间前臂内旋与手指握紧的“寸劲”爆发力，避免全程肌肉僵硬匀速发死力。'
+      },
+      {
+        key: 'follow',
+        name: '5. 随挥卸力与重心稳定',
+        maxScore: 15,
+        score: null,
+        metricsText: '等待测量：跨中线收拍完成度 / 击球重心稳定度',
+        desc: '评估击球后球拍是否顺势跨过身体中线向非持拍侧腰腹自然卸力缓冲，防止急停造成肩袖与手腕劳损。'
+      }
+    ];
+
+    // --- 1. MediaPipe Pose Landmarker Initialization (with GPU->CPU & Offline Optical Fallback) ---
+    async function initVisionEngine() {
+      const cdnCandidates = [
+        {
+          mjs: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs',
+          wasm: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+        },
+        {
+          mjs: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/vision_bundle.mjs',
+          wasm: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/wasm'
+        }
+      ];
+      const modelUrl = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+
+      for (const cdn of cdnCandidates) {
+        try {
+          const visionModule = await import(cdn.mjs);
+          const { FilesetResolver, PoseLandmarker } = visionModule;
+          const vision = await FilesetResolver.forVisionTasks(cdn.wasm);
+
+          let landmarker = null;
+          try {
+            landmarker = await PoseLandmarker.createFromOptions(vision, {
+              baseOptions: { modelAssetPath: modelUrl, delegate: 'GPU' },
+              runningMode: 'VIDEO',
+              numPoses: 1,
+              minPoseDetectionConfidence: 0.5,
+              minPosePresenceConfidence: 0.5,
+              minTrackingConfidence: 0.5
+            });
+          } catch (_gpuErr) {
+            landmarker = await PoseLandmarker.createFromOptions(vision, {
+              baseOptions: { modelAssetPath: modelUrl, delegate: 'CPU' },
+              runningMode: 'VIDEO',
+              numPoses: 1
+            });
+          }
+
+          state.poseLandmarker = landmarker;
+          state.engineMode = 'mediapipe';
+          engineStatusPill.classList.add('ready');
+          engineStatusText.textContent = 'AI 3D骨骼 + 拍头光流混合引擎已就绪';
+          return;
+        } catch (err) {
+          console.warn('MediaPipe CDN attempt failed, trying fallback:', err);
+        }
+      }
+
+      // Graceful Offline Fallback: Pure Optical Flow Motion Engine
+      state.engineMode = 'optical_fallback';
+      engineStatusPill.classList.add('fallback');
+      engineStatusText.textContent = '离线高速光流追踪引擎已就绪（无外网环境自动切换）';
+    }
+
+    // --- 2. Camera Enumeration & External Phone Camera Support ---
+    async function refreshCameraDevices() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+        cameraSelect.innerHTML = '<option value="">当前浏览器环境不支持摄像头枚举（可使用导入视频或仿真演示）</option>';
+        return;
+      }
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const videoDevices = devices.filter(d => d.kind === 'videoinput');
+        const prevVal = cameraSelect.value;
+        cameraSelect.innerHTML = '';
+
+        if (videoDevices.length === 0) {
+          cameraSelect.innerHTML = '<option value="">未检测到摄像头（请连接外接手机/摄像头后刷新）</option>';
+          return;
+        }
+
+        const phoneRegex = /iphone|android|continuity|camo|droidcam|iriun|epoccam|usb|capture|virtual|external|phone/i;
+        videoDevices.forEach((dev, idx) => {
+          const opt = document.createElement('option');
+          opt.value = dev.deviceId;
+          const rawLabel = dev.label || `摄像头设备 #${idx + 1}（授权后显示详细名称）`;
+          const isExternalOrPhone = phoneRegex.test(rawLabel);
+          opt.textContent = (isExternalOrPhone ? '📱 [外接/手机镜头] ' : '💻 ') + rawLabel;
+          cameraSelect.appendChild(opt);
+        });
+
+        if (prevVal && [...cameraSelect.options].some(o => o.value === prevVal)) {
+          cameraSelect.value = prevVal;
+        }
+      } catch (err) {
+        console.warn('enumerateDevices error:', err);
+      }
+    }
+
+    async function startCamera() {
+      stopActiveSource();
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert('当前浏览器不支持摄像头直接调用（请确认使用 HTTPS 或 localhost 打开，或使用“导入手机视频”与“AI仿真演示”功能）。');
+        return;
+      }
+
+      const preset = fpsPresetSelect.value;
+      let widthIdeal = 1280, heightIdeal = 720, fpsIdeal = 60, fpsMax = 120;
+      if (preset === '1080p60') {
+        widthIdeal = 1920; heightIdeal = 1080; fpsIdeal = 60; fpsMax = 60;
+      } else if (preset === '480p120') {
+        widthIdeal = 848; heightIdeal = 480; fpsIdeal = 120; fpsMax = 120;
+      }
+
+      const selectedDeviceId = cameraSelect.value;
+      const constraints = {
+        audio: false,
+        video: {
+          ...(selectedDeviceId ? { deviceId: { exact: selectedDeviceId } } : {}),
+          width: { ideal: widthIdeal },
+          height: { ideal: heightIdeal },
+          frameRate: { ideal: fpsIdeal, max: fpsMax }
+        }
+      };
+
+      try {
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia(constraints);
+        } catch (_strictErr) {
+          // Fallback with relaxed constraints for picky external virtual phone cameras
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: selectedDeviceId ? { deviceId: { ideal: selectedDeviceId } } : true
+          });
+        }
+
+        state.mediaStream = stream;
+        videoEl.srcObject = stream;
+        videoEl.loop = false;
+        await videoEl.play();
+
+        await refreshCameraDevices();
+        const activeTrack = stream.getVideoTracks()[0];
+        if (activeTrack && activeTrack.getSettings) {
+          const settings = activeTrack.getSettings();
+          if (settings.deviceId) cameraSelect.value = settings.deviceId;
+        }
+
+        state.sourceMode = 'camera';
+        stageStandbyOverlay.classList.add('hidden');
+        videoPlaybackBar.classList.remove('visible');
+        btnToggleCamera.textContent = '⏹ 停止摄像头采集';
+        btnToggleCamera.classList.remove('btn-primary');
+        btnToggleCamera.classList.add('btn-danger');
+        document.getElementById('sourceModeBadge').textContent = '实时摄像头采集中';
+
+        resetTrackingBuffers();
+        startLoop();
+      } catch (err) {
+        alert('无法开启摄像头：' + (err.message || '请检查浏览器摄像头权限或外接手机连接状态。'));
+      }
+    }
+
+    function stopActiveSource() {
+      if (state.animFrameId) {
+        cancelAnimationFrame(state.animFrameId);
+        state.animFrameId = null;
+      }
+      if (state.mediaStream) {
+        state.mediaStream.getTracks().forEach(t => t.stop());
+        state.mediaStream = null;
+      }
+      videoEl.pause();
+      videoEl.srcObject = null;
+      state.demoActive = false;
+      state.demoQueue = [];
+      state.sourceMode = 'idle';
+      btnToggleCamera.textContent = '▶ 启动摄像头采集';
+      btnToggleCamera.classList.remove('btn-danger');
+      btnToggleCamera.classList.add('btn-primary');
+      document.getElementById('sourceModeBadge').textContent = '待命模式';
+    }
+
+    function resetTrackingBuffers() {
+      state.frameHistory = [];
+      state.trailPoints = [];
+      state.swingPhase = 'IDLE';
+      state.activeSwingFrames = [];
+      state.activePeakSpeed = 0;
+      state.lastFrameWallMs = 0;
+      state.lastVideoTimeS = -1;
+      prevMotionGray = null;
+    }
+
+    // --- 3. Imported Phone Video Support (including 120/240fps Slow-Mo) ---
+    function handleVideoUpload(file) {
+      if (!file) return;
+      stopActiveSource();
+      const url = URL.createObjectURL(file);
+      videoEl.src = url;
+      videoEl.loop = false;
+      videoEl.muted = true;
+      videoEl.playsInline = true;
+
+      // Imported phone videos are usually rear-camera non-mirrored
+      state.mirror = false;
+      updateMirrorButtonUI();
+
+      videoEl.onloadedmetadata = async () => {
+        stageStandbyOverlay.classList.add('hidden');
+        videoPlaybackBar.classList.add('visible');
+        state.sourceMode = 'video';
+        document.getElementById('sourceModeBadge').textContent = '手机视频分析模式';
+        resetTrackingBuffers();
+        await videoEl.play();
+        btnVideoPlayPause.textContent = '⏸ 暂停视频';
+        startLoop();
+      };
+    }
+
+    // --- 4. Geometry & Biomechanics Math Helpers ---
+    function clamp(v, lo, hi) {
+      return Math.max(lo, Math.min(hi, v));
+    }
+
+    function dist2D(a, b) {
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+
+    function calcAngle2D(a, b, c) {
+      const ux = a.x - b.x, uy = a.y - b.y;
+      const vx = c.x - b.x, vy = c.y - b.y;
+      const nu = Math.hypot(ux, uy), nv = Math.hypot(vx, vy);
+      if (nu < 1e-5 || nv < 1e-5) return 180;
+      return Math.acos(clamp((ux * vx + uy * vy) / (nu * nv), -1, 1)) * (180 / Math.PI);
+    }
+
+    function calcAngle3D(a, b, c) {
+      const ux = a.x - b.x, uy = a.y - b.y, uz = (a.z || 0) - (b.z || 0);
+      const vx = c.x - b.x, vy = c.y - b.y, vz = (c.z || 0) - (b.z || 0);
+      const nu = Math.hypot(ux, uy, uz), nv = Math.hypot(vx, vy, vz);
+      if (nu < 1e-5 || nv < 1e-5) return 180;
+      return Math.acos(clamp((ux * vx + uy * vy + uz * vz) / (nu * nv), -1, 1)) * (180 / Math.PI);
+    }
+
+    // Detect outer high-velocity racket-head pixels in search sector extending beyond wrist
+    function detectOpticalRacketTip(sourceDrawable, wristPx, forearmDir, racketLenPx, canvasW, canvasH) {
+      const mw = motionCanvas.width;
+      const mh = motionCanvas.height;
+      motionCtx.save();
+      if (state.mirror && state.sourceMode !== 'demo') {
+        motionCtx.translate(mw, 0);
+        motionCtx.scale(-1, 1);
+      }
+      motionCtx.drawImage(sourceDrawable, 0, 0, mw, mh);
+      motionCtx.restore();
+
+      const img = motionCtx.getImageData(0, 0, mw, mh).data;
+      const gray = new Uint8Array(mw * mh);
+      for (let i = 0, p = 0; i < img.length; i += 4, p++) {
+        gray[p] = (img[i] * 77 + img[i + 1] * 150 + img[i + 2] * 29) >> 8;
+      }
+
+      if (!prevMotionGray) {
+        prevMotionGray = gray;
+        return null;
+      }
+
+      const scaleX = mw / canvasW;
+      const scaleY = mh / canvasH;
+
+      // Mode A: Guided sector search from wrist along racket hemisphere
+      if (wristPx && forearmDir) {
+        const wx = wristPx.x * scaleX;
+        const wy = wristPx.y * scaleY;
+        const rMin = Math.max(8, racketLenPx * scaleX * 0.35);
+        const rMax = Math.max(18, racketLenPx * scaleX * 1.18);
+
+        let sumX = 0, sumY = 0, sumW = 0, activeCount = 0;
+        const x0 = clamp(Math.floor(wx - rMax), 1, mw - 2);
+        const x1 = clamp(Math.ceil(wx + rMax), 1, mw - 2);
+        const y0 = clamp(Math.floor(wy - rMax), 1, mh - 2);
+        const y1 = clamp(Math.ceil(wy + rMax), 1, mh - 2);
+
+        for (let y = y0; y <= y1; y++) {
+          const dy = y - wy;
+          for (let x = x0; x <= x1; x++) {
+            const dx = x - wx;
+            const d = Math.hypot(dx, dy);
+            if (d < rMin || d > rMax) continue;
+            // Ensure pixel lies in outward hemisphere away from elbow
+            const dot = (dx * forearmDir.x + dy * forearmDir.y) / d;
+            if (dot < 0.15) continue;
+            const idx = y * mw + x;
+            const diff = Math.abs(gray[idx] - prevMotionGray[idx]);
+            if (diff > 26) {
+              // Weight outer fast-moving pixels higher (racket head tip)
+              const w = diff * (0.5 + d / rMax);
+              sumX += x * w;
+              sumY += y * w;
+              sumW += w;
+              activeCount++;
+            }
+          }
+        }
+
+        prevMotionGray = gray;
+        if (activeCount >= 5 && sumW > 0) {
+          return {
+            x: (sumX / sumW) / scaleX,
+            y: (sumY / sumW) / scaleY,
+            confidence: clamp(activeCount / 28, 0.25, 1.0)
+          };
+        }
+        return null;
+      }
+
+      // Mode B: Pure Offline Optical Fallback (when MediaPipe is unavailable)
+      let candidates = [];
+      for (let y = 4; y < mh - 4; y += 2) {
+        for (let x = 4; x < mw - 4; x += 2) {
+          const idx = y * mw + x;
+          const diff = Math.abs(gray[idx] - prevMotionGray[idx]);
+          if (diff > 30) {
+            candidates.push({ x, y, diff });
+          }
+        }
+      }
+      prevMotionGray = gray;
+      if (candidates.length < 8) return null;
+
+      // Sort by highest motion intensity + upper-extremity preference for racket tip
+      candidates.sort((a, b) => (b.diff - a.y * 0.18) - (a.diff - a.y * 0.18));
+      const topN = Math.max(4, Math.min(20, Math.floor(candidates.length * 0.15)));
+      let sx = 0, sy = 0, sw = 0;
+      for (let i = 0; i < topN; i++) {
+        sx += candidates[i].x * candidates[i].diff;
+        sy += candidates[i].y * candidates[i].diff;
+        sw += candidates[i].diff;
+      }
+      return {
+        x: (sx / sw) / scaleX,
+        y: (sy / sw) / scaleY,
+        confidence: clamp(candidates.length / 60, 0.3, 0.95)
+      };
+    }
+
+    // --- 5. Built-in Biomechanical Swing Archetype Simulator ---
+    function generateSimulatedPose(preset, progress) {
+      // progress in [0, 1] over 1.00 second complete swing cycle
+      // Coordinate frame: Player faces forward-right (+x*dir toward net), -y is UP overhead, +y is DOWN
+      const W = visionCanvas.width;
+      const H = visionCanvas.height;
+      const isRight = handednessSelect.value === 'right';
+      const dir = isRight ? 1 : -1;
+
+      const heightM = clamp(parseFloat(heightInput.value) || 175, 120, 225) / 100;
+      const ppm = (H * 0.70) / heightM;
+      const hipCenter = { x: W * 0.48, y: H * 0.69 };
+      const torsoLen = 0.288 * heightM * ppm;
+      const upperArmLen = 0.186 * heightM * ppm;
+      const forearmLen = 0.146 * heightM * ppm;
+
+      // Preset kinematic parameters (all angles strictly continuous across phase boundaries!)
+      const cfg = preset === 'pro' ? {
+        maxTurnDeg: 62,
+        startShoulderDeg: 110,
+        prepShoulderDeg: 192,    // high trophy elbow behind shoulder
+        impactShoulderDeg: 292,  // = -68° high overhead-forward reach (+100° fast sweep)
+        followShoulderDeg: 495,  // = +135° sweeps forward-down & across body midline!
+        prepSignedElbow: 68,     // deep backswing wrist/forearm cocking
+        impactSignedElbow: 173,  // full extension at overhead impact!
+        followSignedElbow: 215,  // smoothly passes 180° into natural pronated follow-through (145° interior)
+        tPrep: 0.36,
+        tImpact: 0.475,          // explosive 115ms whip -> ~238 km/h!
+        wristPrep: -1.15,
+        wristImpact: 0.65,
+        accelPow: 1.85,
+        swayPx: 12
+      } : preset === 'club' ? {
+        maxTurnDeg: 30,
+        startShoulderDeg: 110,
+        prepShoulderDeg: 186,
+        impactShoulderDeg: 294,  // = -66° overhead
+        followShoulderDeg: 446,  // = +86° drops down in front of torso, slightly short of full cross
+        prepSignedElbow: 102,
+        impactSignedElbow: 147,
+        followSignedElbow: 188,
+        tPrep: 0.36,
+        tImpact: 0.505,          // ~156 km/h, ~84 pts (A grade)
+        wristPrep: -0.85,
+        wristImpact: 0.42,
+        accelPow: 1.55,
+        swayPx: 30
+      } : {
+        // Amateur common errors: genuine side-push dropped elbow (<75°), minimal turn, bent-arm low hit, sluggish push, abrupt high stop
+        maxTurnDeg: 8,
+        startShoulderDeg: 82,
+        prepShoulderDeg: 42,     // elbow stays dropped low (<72° from hip!)
+        impactShoulderDeg: -16,  // low side-arm forward push (-58° sweep -> ~88 km/h)
+        followShoulderDeg: 8,    // stops abruptly in front without dropping or crossing midline!
+        prepSignedElbow: 124,    // barely cocked
+        impactSignedElbow: 120,  // bent-arm hit!
+        followSignedElbow: 115,
+        tPrep: 0.34,
+        tImpact: 0.485,
+        wristPrep: -0.25,
+        wristImpact: 0.12,
+        accelPow: 1.12,
+        swayPx: 72
+      };
+
+      const neck = { x: hipCenter.x, y: hipCenter.y - torsoLen };
+      const { tPrep, tImpact } = cfg;
+
+      let turnDeg, upperPolarDeg, signedElbowDeg, wristSnapAngle, swayX;
+
+      if (progress <= tPrep) {
+        const u = Math.sin((progress / tPrep) * (Math.PI / 2));
+        turnDeg = -cfg.maxTurnDeg * u;
+        upperPolarDeg = cfg.startShoulderDeg + (cfg.prepShoulderDeg - cfg.startShoulderDeg) * u;
+        signedElbowDeg = 148 + (cfg.prepSignedElbow - 148) * u;
+        wristSnapAngle = cfg.wristPrep * u;
+        swayX = -cfg.swayPx * 0.35 * u;
+      } else if (progress <= tImpact) {
+        const u = (progress - tPrep) / (tImpact - tPrep);
+        const accelCurve = Math.pow(u, cfg.accelPow);
+        turnDeg = -cfg.maxTurnDeg + cfg.maxTurnDeg * 1.15 * accelCurve;
+        upperPolarDeg = cfg.prepShoulderDeg + (cfg.impactShoulderDeg - cfg.prepShoulderDeg) * accelCurve;
+        signedElbowDeg = cfg.prepSignedElbow + (cfg.impactSignedElbow - cfg.prepSignedElbow) * Math.pow(u, 0.78);
+        wristSnapAngle = cfg.wristPrep + (cfg.wristImpact - cfg.wristPrep) * Math.pow(u, preset === 'pro' ? 2.2 : 1.35);
+        swayX = -cfg.swayPx * 0.35 + cfg.swayPx * 0.65 * accelCurve;
+      } else {
+        const u = clamp((progress - tImpact) / 0.38, 0, 1);
+        const decelCurve = 1 - Math.pow(1 - u, 1.55);
+        turnDeg = cfg.maxTurnDeg * 0.15 + cfg.maxTurnDeg * 0.40 * decelCurve;
+        upperPolarDeg = cfg.impactShoulderDeg + (cfg.followShoulderDeg - cfg.impactShoulderDeg) * decelCurve;
+        signedElbowDeg = cfg.impactSignedElbow + (cfg.followSignedElbow - cfg.impactSignedElbow) * decelCurve;
+        wristSnapAngle = cfg.wristImpact + 0.10 * decelCurve;
+        swayX = cfg.swayPx * 0.30 + cfg.swayPx * 0.70 * decelCurve;
+      }
+
+      const upperPolarAngle = (upperPolarDeg * Math.PI) / 180;
+      neck.x = hipCenter.x + swayX * dir;
+      const nose = { x: neck.x + 5 * dir, y: neck.y - 0.11 * heightM * ppm };
+      const halfShoulderBase = 0.118 * heightM * ppm;
+      const projHalfShoulder = halfShoulderBase * Math.max(0.24, Math.cos((turnDeg * Math.PI) / 180));
+
+      const domShoulder = { x: neck.x + projHalfShoulder * 0.65 * dir, y: neck.y + 8 };
+      const nonDomShoulder = { x: neck.x - projHalfShoulder * 0.95 * dir, y: neck.y + 10 };
+      const domHip = { x: hipCenter.x + swayX * 0.55 * dir + halfShoulderBase * 0.65 * dir, y: hipCenter.y };
+      const nonDomHip = { x: hipCenter.x + swayX * 0.55 * dir - halfShoulderBase * 0.65 * dir, y: hipCenter.y };
+
+      const domElbow = {
+        x: domShoulder.x + Math.cos(upperPolarAngle) * upperArmLen * dir,
+        y: domShoulder.y + Math.sin(upperPolarAngle) * upperArmLen
+      };
+
+      const backToShoulderAngle = Math.atan2(domShoulder.y - domElbow.y, domShoulder.x - domElbow.x);
+      const forearmAngle = backToShoulderAngle + ((signedElbowDeg * Math.PI) / 180) * dir;
+      const domWrist = {
+        x: domElbow.x + Math.cos(forearmAngle) * forearmLen,
+        y: domElbow.y + Math.sin(forearmAngle) * forearmLen
+      };
+
+      const racketRayAngle = forearmAngle + wristSnapAngle * dir;
+      const domIndex = {
+        x: domWrist.x + Math.cos(racketRayAngle) * (0.048 * heightM * ppm),
+        y: domWrist.y + Math.sin(racketRayAngle) * (0.048 * heightM * ppm)
+      };
+
+      // Non-dominant balance arm (lifts in trophy pose, tucks in at impact)
+      const nonDomAngle = progress < 0.44 ? (-38 * Math.PI / 180) : (68 * Math.PI / 180);
+      const nonDomElbow = {
+        x: nonDomShoulder.x + Math.cos(nonDomAngle) * upperArmLen * 0.75 * dir,
+        y: nonDomShoulder.y + Math.sin(nonDomAngle) * upperArmLen
+      };
+      const nonDomWrist = {
+        x: nonDomElbow.x + Math.cos(nonDomAngle - 0.35) * forearmLen * 0.8 * dir,
+        y: nonDomElbow.y + Math.sin(nonDomAngle - 0.35) * forearmLen * 0.8
+      };
+
+      const lm = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, z: 0, visibility: 0.98 }));
+      const toNorm = p => ({ x: p.x / W, y: p.y / H, z: 0, visibility: 0.99 });
+
+      lm[0] = toNorm(nose);
+      const dIdx = isRight ? { s: 12, e: 14, w: 16, i: 20, h: 24, k: 26, a: 28 } : { s: 11, e: 13, w: 15, i: 19, h: 23, k: 25, a: 27 };
+      const nIdx = isRight ? { s: 11, e: 13, w: 15, i: 19, h: 23, k: 25, a: 27 } : { s: 12, e: 14, w: 16, i: 20, h: 24, k: 26, a: 28 };
+
+      lm[dIdx.s] = toNorm(domShoulder);
+      lm[dIdx.e] = toNorm(domElbow);
+      lm[dIdx.w] = toNorm(domWrist);
+      lm[dIdx.i] = toNorm(domIndex);
+      lm[dIdx.h] = toNorm(domHip);
+      lm[dIdx.k] = toNorm({ x: domHip.x + 14 * dir, y: domHip.y + 0.22 * heightM * ppm });
+      lm[dIdx.a] = toNorm({ x: domHip.x + 22 * dir, y: domHip.y + 0.42 * heightM * ppm });
+
+      lm[nIdx.s] = toNorm(nonDomShoulder);
+      lm[nIdx.e] = toNorm(nonDomElbow);
+      lm[nIdx.w] = toNorm(nonDomWrist);
+      lm[nIdx.i] = toNorm(nonDomWrist);
+      lm[nIdx.h] = toNorm(nonDomHip);
+      lm[nIdx.k] = toNorm({ x: nonDomHip.x - 16 * dir, y: nonDomHip.y + 0.22 * heightM * ppm });
+      lm[nIdx.a] = toNorm({ x: nonDomHip.x - 24 * dir, y: nonDomHip.y + 0.42 * heightM * ppm });
+
+      return { landmarks: lm, worldLandmarks: null };
+    }
+
+    // --- 6. Frame-by-Frame Processing Pipeline ---
+    function startLoop() {
+      if (state.animFrameId) cancelAnimationFrame(state.animFrameId);
+      const step = (nowMs) => {
+        processFrame(nowMs);
+        if (state.sourceMode !== 'idle') {
+          state.animFrameId = requestAnimationFrame(step);
+        }
+      };
+      state.animFrameId = requestAnimationFrame(step);
+    }
+
+    function processFrame(nowMs) {
+      const W = visionCanvas.width;
+      const H = visionCanvas.height;
+
+      // Compute delta-time (accounting for uploaded phone video currentTime & slow-mo factor)
+      let dtS = 1 / 60;
+      if (state.sourceMode === 'video') {
+        if (videoEl.paused || videoEl.ended) {
+          if (videoEl.ended && state.swingPhase !== 'IDLE') {
+            finalizeDetectedSwing();
+          }
+          return;
+        }
+        const curVidT = videoEl.currentTime;
+        if (state.lastVideoTimeS >= 0 && curVidT > state.lastVideoTimeS) {
+          const slowMo = parseFloat(slowMoSelect.value) || 1;
+          // Real physical elapsed time is video delta divided by slow-mo factor!
+          dtS = (curVidT - state.lastVideoTimeS) / slowMo;
+        } else if (curVidT === state.lastVideoTimeS) {
+          return; // Duplicate render tick before next video frame decoded
+        }
+        state.lastVideoTimeS = curVidT;
+        if (state.lastFrameWallMs > 0) {
+          const wallDt = (nowMs - state.lastFrameWallMs) / 1000;
+          if (wallDt > 0.002) state.measuredFps = state.measuredFps * 0.88 + (1 / wallDt) * 0.12;
+        }
+        state.lastFrameWallMs = nowMs;
+      } else {
+        if (state.lastFrameWallMs > 0) {
+          dtS = clamp((nowMs - state.lastFrameWallMs) / 1000, 0.004, 0.12);
+          state.measuredFps = state.measuredFps * 0.9 + (1 / dtS) * 0.1;
+        }
+        state.lastFrameWallMs = nowMs;
+      }
+
+      document.getElementById('fpsReadout').textContent = `${Math.round(state.measuredFps)} FPS`;
+
+      // 1. Render background video or simulation court onto visionCanvas
+      ctx.save();
+      ctx.clearRect(0, 0, W, H);
+
+      let poseResult = null;
+
+      if (state.sourceMode === 'demo') {
+        drawDemoCourtBackground(ctx, W, H);
+        const elapsed = (nowMs - state.demoStartMs) / 1000;
+        const duration = 1.06;
+        if (elapsed <= duration) {
+          poseResult = generateSimulatedPose(state.demoPreset, elapsed / duration);
+        } else {
+          if (state.swingPhase !== 'IDLE') finalizeDetectedSwing();
+          if (state.demoQueue.length > 0) {
+            const nextPreset = state.demoQueue.shift();
+            state.demoPreset = nextPreset;
+            state.demoStartMs = nowMs + 180;
+            poseResult = generateSimulatedPose(nextPreset, 0);
+          } else {
+            state.demoActive = false;
+            state.sourceMode = 'idle';
+            document.getElementById('sourceModeBadge').textContent = '演示完成';
+            renderSceneOverlays(null);
+            ctx.restore();
+            return;
+          }
+        }
+      } else if (videoEl.readyState >= 2) {
+        // Fit video cleanly with aspect ratio preserved
+        const vw = videoEl.videoWidth || 1280;
+        const vh = videoEl.videoHeight || 720;
+        if (visionCanvas.width !== vw || visionCanvas.height !== vh) {
+          visionCanvas.width = vw;
+          visionCanvas.height = vh;
+        }
+        ctx.save();
+        if (state.mirror) {
+          ctx.translate(visionCanvas.width, 0);
+          ctx.scale(-1, 1);
+        }
+        ctx.drawImage(videoEl, 0, 0, visionCanvas.width, visionCanvas.height);
+        ctx.restore();
+
+        // Run MediaPipe Pose Landmarker if loaded
+        if (state.engineMode === 'mediapipe' && state.poseLandmarker) {
+          const mpTs = Math.max(state.lastMpTimestamp + 1, Math.round(nowMs));
+          state.lastMpTimestamp = mpTs;
+          try {
+            const rawRes = state.poseLandmarker.detectForVideo(videoEl, mpTs);
+            if (rawRes && rawRes.landmarks && rawRes.landmarks.length > 0) {
+              const rawLm = rawRes.landmarks[0].map(p => ({
+                x: state.mirror ? (1 - p.x) : p.x,
+                y: p.y,
+                z: p.z,
+                visibility: p.visibility ?? 0.9
+              }));
+              const rawWorld = rawRes.worldLandmarks && rawRes.worldLandmarks[0]
+                ? rawRes.worldLandmarks[0].map(p => ({
+                    x: state.mirror ? -p.x : p.x,
+                    y: p.y,
+                    z: p.z,
+                    visibility: p.visibility ?? 0.9
+                  }))
+                : null;
+              poseResult = { landmarks: rawLm, worldLandmarks: rawWorld };
+            }
+          } catch (mpErr) {
+            console.warn('MediaPipe frame warning:', mpErr);
+          }
+        }
+      }
+      ctx.restore();
+
+      // 2. Extract Kinematics & Speed for Current Frame
+      const CW = visionCanvas.width;
+      const CH = visionCanvas.height;
+      const heightM = clamp(parseFloat(heightInput.value) || 175, 120, 225) / 100;
+      const racketM = clamp(parseFloat(racketLenInput.value) || 67.5, 55, 72) / 100;
+      const isRight = handednessSelect.value === 'right';
+
+      let frameData = null;
+
+      if (poseResult && poseResult.landmarks) {
+        const lm = poseResult.landmarks;
+        const wlm = poseResult.worldLandmarks;
+        const idx = isRight
+          ? { s: 12, e: 14, w: 16, i: 20, h: 24, ns: 11, nh: 23 }
+          : { s: 11, e: 13, w: 15, i: 19, h: 23, ns: 12, nh: 24 };
+
+        const ptPx = k => ({ x: lm[k].x * CW, y: lm[k].y * CH, vis: lm[k].visibility ?? 0.8 });
+        const domS = ptPx(idx.s), domE = ptPx(idx.e), domW = ptPx(idx.w), domI = ptPx(idx.i);
+        const domH = ptPx(idx.h), nonS = ptPx(idx.ns), nonH = ptPx(idx.nh), nose = ptPx(0);
+
+        if (domS.vis > 0.42 && domE.vis > 0.42 && domW.vis > 0.40) {
+          // Calibrate pixels-per-meter from torso & upper arm segments
+          const midSPx = { x: (domS.x + nonS.x) * 0.5, y: (domS.y + nonS.y) * 0.5 };
+          const midHPx = { x: (domH.x + nonH.x) * 0.5, y: (domH.y + nonH.y) * 0.5 };
+          const torsoPx = dist2D(midSPx, midHPx);
+          const upperArmPx = dist2D(domS, domE);
+          const estPpm = Math.max(torsoPx / (0.288 * heightM), upperArmPx / (0.186 * heightM));
+          if (estPpm > 45 && estPpm < 2400) {
+            state.pixelsPerMeter = state.pixelsPerMeter * 0.90 + estPpm * 0.10;
+          }
+
+          // Joint Angles (blend 3D worldLandmarks when available with 2D aspect-corrected)
+          const elbow2D = calcAngle2D(domS, domE, domW);
+          const shoulder2D = calcAngle2D(domH, domS, domE);
+          let elbowDeg = elbow2D;
+          let shoulderDeg = shoulder2D;
+          if (wlm) {
+            const elbow3D = calcAngle3D(wlm[idx.s], wlm[idx.e], wlm[idx.w]);
+            const shoulder3D = calcAngle3D(wlm[idx.h], wlm[idx.s], wlm[idx.e]);
+            elbowDeg = 0.55 * elbow3D + 0.45 * elbow2D;
+            shoulderDeg = 0.55 * shoulder3D + 0.45 * shoulder2D;
+          }
+
+          // Forearm + Hand unit direction vector
+          let fx = domW.x - domE.x, fy = domW.y - domE.y;
+          const fLen = Math.hypot(fx, fy) || 1;
+          fx /= fLen; fy /= fLen;
+
+          let hx = domI.x - domW.x, hy = domI.y - domW.y;
+          const hLen = Math.hypot(hx, hy);
+          let rx = fx, ry = fy;
+          if (hLen > 3 && domI.vis > 0.4) {
+            hx /= hLen; hy /= hLen;
+            rx = fx * 0.35 + hx * 0.65;
+            ry = fy * 0.35 + hy * 0.65;
+            const rNorm = Math.hypot(rx, ry) || 1;
+            rx /= rNorm; ry /= rNorm;
+          }
+
+          const racketPx = racketM * state.pixelsPerMeter;
+          let tipPx = {
+            x: domW.x + rx * racketPx * 0.92,
+            y: domW.y + ry * racketPx * 0.92
+          };
+
+          // Fuse optical high-speed racket-head tracker if live video/camera
+          if (state.sourceMode !== 'demo' && videoEl.readyState >= 2) {
+            const optTip = detectOpticalRacketTip(videoEl, domW, { x: rx, y: ry }, racketPx, CW, CH);
+            if (optTip && optTip.confidence > 0.35) {
+              const wOpt = 0.38 * optTip.confidence;
+              tipPx = {
+                x: tipPx.x * (1 - wOpt) + optTip.x * wOpt,
+                y: tipPx.y * (1 - wOpt) + optTip.y * wOpt
+              };
+            }
+          }
+
+          // Shoulder projected width for trunk turn measurement
+          const shoulderSpanM = dist2D(domS, nonS) / state.pixelsPerMeter;
+          const fullBioShoulderM = 0.235 * heightM;
+          const turnPct = clamp((1 - shoulderSpanM / fullBioShoulderM) * 125, 0, 100);
+
+          // Compute Wrist & Racket-Head Speed using smoothed multi-frame finite difference + angular whip
+          const prev = state.frameHistory[state.frameHistory.length - 1];
+          const prev2 = state.frameHistory[state.frameHistory.length - 2];
+
+          let wristSpeedMs = 0;
+          let racketSpeedMs = 0;
+          let angularVelRadS = 0;
+
+          if (prev && dtS > 0.001) {
+            const rawWristDispM = dist2D(domW, prev.domW) / state.pixelsPerMeter;
+            // Anti-teleport glitch rejection (human wrist cannot teleport > 0.95m in a single webcam frame)
+            if (rawWristDispM < 0.95) {
+              if (prev2) {
+                const dt2 = dtS + prev.dtS;
+                wristSpeedMs = 0.55 * (rawWristDispM / dtS) + 0.45 * (dist2D(domW, prev2.domW) / state.pixelsPerMeter / dt2);
+              } else {
+                wristSpeedMs = rawWristDispM / dtS;
+              }
+
+              // Lever angular velocity (2D ray + 3D world forearm/hand rotation)
+              const dot2D = clamp(rx * prev.racketDir.x + ry * prev.racketDir.y, -1, 1);
+              let dTheta = Math.acos(dot2D);
+              if (wlm && prev.worldWristDir) {
+                const curWDir = norm3D(
+                  wlm[idx.w].x - wlm[idx.e].x,
+                  wlm[idx.w].y - wlm[idx.e].y,
+                  wlm[idx.w].z - wlm[idx.e].z
+                );
+                const dot3D = clamp(
+                  curWDir.x * prev.worldWristDir.x + curWDir.y * prev.worldWristDir.y + curWDir.z * prev.worldWristDir.z,
+                  -1, 1
+                );
+                dTheta = Math.max(dTheta, Math.acos(dot3D) * 0.9);
+              }
+              angularVelRadS = clamp(dTheta / dtS, 0, 95);
+
+              // Direct tip chord velocity + rotational pronation snap velocity
+              const directTipMs = (dist2D(tipPx, prev.tipPx) / state.pixelsPerMeter) / dtS;
+              // Forearm internal pronation + wrist ulnar snap adds ~1.36x rotational whip at impact
+              const kinematicTipMs = wristSpeedMs + angularVelRadS * (racketM * 0.94) * 1.36;
+              const rawTipMs = Math.max(directTipMs * 0.88, kinematicTipMs);
+
+              // Smooth velocity slightly to suppress webcam landmark noise while preserving sharp smash peaks
+              racketSpeedMs = clamp(prev.racketSpeedMs * 0.20 + rawTipMs * 0.80, 0, 108);
+              wristSpeedMs = clamp(prev.wristSpeedMs * 0.25 + wristSpeedMs * 0.75, 0, 52);
+            }
+          }
+
+          const worldWristDir = wlm
+            ? norm3D(wlm[idx.w].x - wlm[idx.e].x, wlm[idx.w].y - wlm[idx.e].y, wlm[idx.w].z - wlm[idx.e].z)
+            : null;
+
+          const accelMs2 = prev ? Math.abs(racketSpeedMs - prev.racketSpeedMs) / dtS : 0;
+
+          frameData = {
+            ts: nowMs,
+            dtS,
+            landmarks: lm,
+            domS, domE, domW, domI, domH, nonS, nonH, nose,
+            tipPx,
+            racketDir: { x: rx, y: ry },
+            worldWristDir,
+            elbowDeg,
+            shoulderDeg,
+            turnPct,
+            shoulderSpanM,
+            wristSpeedKmh: wristSpeedMs * 3.6,
+            racketSpeedKmh: racketSpeedMs * 3.6,
+            wristSpeedMs,
+            racketSpeedMs,
+            angularVelRadS,
+            accelMs2,
+            armLenPx: dist2D(domS, domE) + dist2D(domE, domW),
+            bodyMidX: (domS.x + nonS.x) * 0.5
+          };
+        }
+      } else if (state.engineMode === 'optical_fallback' && state.sourceMode !== 'idle' && videoEl.readyState >= 2) {
+        // Pure Offline Optical Flow Mode when MediaPipe CDN is blocked
+        const optTip = detectOpticalRacketTip(videoEl, null, null, 120, CW, CH);
+        if (optTip) {
+          state.pixelsPerMeter = (CH * 0.70) / heightM;
+          const prev = state.frameHistory[state.frameHistory.length - 1];
+          let racketSpeedMs = 0;
+          if (prev && prev.tipPx && dtS > 0.002) {
+            const dispM = dist2D(optTip, prev.tipPx) / state.pixelsPerMeter;
+            if (dispM < 1.3) {
+              racketSpeedMs = clamp(prev.racketSpeedMs * 0.32 + (dispM / dtS) * 0.68, 0, 98);
+            }
+          }
+          frameData = {
+            ts: nowMs,
+            dtS,
+            opticalOnly: true,
+            tipPx: optTip,
+            domW: { x: optTip.x, y: optTip.y + 80 },
+            domS: { x: CW * 0.5, y: CH * 0.42 },
+            domH: { x: CW * 0.5, y: CH * 0.68 },
+            elbowDeg: 158,
+            shoulderDeg: 108,
+            turnPct: 45,
+            shoulderSpanM: 0.35,
+            wristSpeedKmh: racketSpeedMs * 3.6 * 0.52,
+            racketSpeedKmh: racketSpeedMs * 3.6,
+            wristSpeedMs: racketSpeedMs * 0.52,
+            racketSpeedMs,
+            angularVelRadS: racketSpeedMs / Math.max(0.4, racketM),
+            accelMs2: prev ? Math.abs(racketSpeedMs - prev.racketSpeedMs) / dtS : 0,
+            armLenPx: 0.33 * heightM * state.pixelsPerMeter,
+            bodyMidX: CW * 0.5
+          };
+        }
+      }
+
+      // 3. Push Frame to Ring Buffer & Run Swing Detection State Machine
+      if (frameData) {
+        // Capture compact visual snapshot onto frameData when speed is notable or during swing
+        if (frameData.racketSpeedKmh > 14 || state.swingPhase !== 'IDLE' || state.frameHistory.length % 3 === 0) {
+          frameData.thumbCanvas = captureMiniSnapshot(frameData);
+        }
+
+        state.frameHistory.push(frameData);
+        if (state.frameHistory.length > 150) state.frameHistory.shift();
+
+        state.trailPoints.push({
+          x: frameData.tipPx.x,
+          y: frameData.tipPx.y,
+          speedKmh: frameData.racketSpeedKmh,
+          ts: nowMs
+        });
+        state.trailPoints = state.trailPoints.filter(p => nowMs - p.ts < 680);
+
+        updateLiveHUD(frameData);
+        runSwingStateMachine(frameData, nowMs);
+      }
+
+      // 4. Draw Skeleton, Virtual Racket, Angle Arcs & Thermal Speed Ribbon
+      renderSceneOverlays(frameData, nowMs);
+    }
+
+    function norm3D(x, y, z) {
+      const n = Math.hypot(x, y, z) || 1;
+      return { x: x / n, y: y / n, z: z / n };
+    }
+
+    function captureMiniSnapshot(frameData) {
+      const c = document.createElement('canvas');
+      c.width = 320;
+      c.height = 180;
+      const cctx = c.getContext('2d');
+      cctx.drawImage(visionCanvas, 0, 0, c.width, c.height);
+      // Draw mini skeleton & racket highlight on snapshot so it's crystal clear
+      const sx = c.width / visionCanvas.width;
+      const sy = c.height / visionCanvas.height;
+      if (!frameData.opticalOnly && frameData.domS) {
+        cctx.strokeStyle = '#06b6d4';
+        cctx.lineWidth = 2.5;
+        cctx.beginPath();
+        cctx.moveTo(frameData.domS.x * sx, frameData.domS.y * sy);
+        cctx.lineTo(frameData.domE.x * sx, frameData.domE.y * sy);
+        cctx.lineTo(frameData.domW.x * sx, frameData.domW.y * sy);
+        cctx.stroke();
+
+        cctx.strokeStyle = '#f59e0b';
+        cctx.lineWidth = 2.5;
+        cctx.beginPath();
+        cctx.moveTo(frameData.domW.x * sx, frameData.domW.y * sy);
+        cctx.lineTo(frameData.tipPx.x * sx, frameData.tipPx.y * sy);
+        cctx.stroke();
+      }
+      cctx.fillStyle = '#f43f5e';
+      cctx.beginPath();
+      cctx.arc(frameData.tipPx.x * sx, frameData.tipPx.y * sy, 5, 0, Math.PI * 2);
+      cctx.fill();
+      return c;
+    }
+
+    // --- 7. Automatic Swing Detection State Machine ---
+    function runSwingStateMachine(f, nowMs) {
+      const triggerKmh = clamp(parseFloat(triggerSpeedInput.value) || 32, 15, 90);
+      const hudState = document.getElementById('hudSwingState');
+
+      if (state.swingPhase === 'IDLE') {
+        if (nowMs < state.cooldownUntilMs) return;
+        if (f.racketSpeedKmh >= triggerKmh) {
+          // Swing started! Prepend preceding ~32 frames (~500ms of preparation & backswing)
+          const prepSlice = state.frameHistory.slice(Math.max(0, state.frameHistory.length - 34));
+          state.activeSwingFrames = [...prepSlice];
+          state.activePeakSpeed = f.racketSpeedKmh;
+          state.swingPhase = 'SWINGING';
+          hudState.textContent = '⚡ 状态: 挥拍加速捕捉中...';
+          hudState.className = 'hud-chip state-swing';
+        }
+      } else if (state.swingPhase === 'SWINGING') {
+        state.activeSwingFrames.push(f);
+        if (f.racketSpeedKmh > state.activePeakSpeed) {
+          state.activePeakSpeed = f.racketSpeedKmh;
+        }
+        // Once speed drops below 45% of peak (impact passed -> entering follow-through)
+        if (f.racketSpeedKmh < Math.max(triggerKmh * 0.65, state.activePeakSpeed * 0.45) || state.activeSwingFrames.length > 95) {
+          state.swingPhase = 'FOLLOW_THROUGH';
+          state.followEndMs = nowMs + 340; // Record 340ms of follow-through recovery!
+          hudState.textContent = '🎯 状态: 捕捉随挥收拍...';
+          hudState.className = 'hud-chip state-impact';
+        }
+      } else if (state.swingPhase === 'FOLLOW_THROUGH') {
+        state.activeSwingFrames.push(f);
+        if (nowMs >= state.followEndMs || state.activeSwingFrames.length > 125) {
+          finalizeDetectedSwing();
+          hudState.textContent = '● 状态: 待命准备（自动监测下一拍）';
+          hudState.className = 'hud-chip';
+          state.cooldownUntilMs = nowMs + 380;
+        }
+      }
+    }
+
+    // --- 8. 100-Point Biomechanical Scoring & Speed Finalizer ---
+    function finalizeDetectedSwing() {
+      const frames = state.activeSwingFrames;
+      state.swingPhase = 'IDLE';
+      state.activeSwingFrames = [];
+      if (!frames || frames.length < 8) return;
+
+      // Locate exact Peak Impact Frame
+      let peakIdx = 0;
+      for (let i = 1; i < frames.length; i++) {
+        if (frames[i].racketSpeedKmh > frames[peakIdx].racketSpeedKmh) peakIdx = i;
+      }
+      const peakF = frames[peakIdx];
+
+      // Validate minimum real swing travel arc so tiny hand twitches aren't scored as swings
+      const startTip = frames[0].tipPx;
+      let maxArcPx = 0;
+      for (const fr of frames) {
+        maxArcPx = Math.max(maxArcPx, dist2D(startTip, fr.tipPx));
+      }
+      if (maxArcPx < state.pixelsPerMeter * 0.32 || peakF.racketSpeedKmh < 20) {
+        return;
+      }
+
+      const strokeType = strokeTypeSelect.value; // 'smash' | 'clear' | 'drive'
+      const isRight = handednessSelect.value === 'right';
+      const dir = isRight ? 1 : -1;
+
+      const prepWindow = frames.slice(0, Math.max(2, peakIdx));
+      const followWindow = frames.slice(peakIdx);
+
+      // --- Metric Extraction ---
+      // 1. Preparation Metrics
+      let maxPrepShoulder = 0;
+      let minPrepElbow = 180;
+      let minShoulderSpan = Infinity;
+      let maxShoulderSpan = 0;
+      for (const fr of prepWindow) {
+        if (fr.shoulderDeg > maxPrepShoulder) maxPrepShoulder = fr.shoulderDeg;
+        if (fr.elbowDeg < minPrepElbow) minPrepElbow = fr.elbowDeg;
+      }
+      for (const fr of frames) {
+        if (fr.shoulderSpanM < minShoulderSpan) minShoulderSpan = fr.shoulderSpanM;
+        if (fr.shoulderSpanM > maxShoulderSpan) maxShoulderSpan = fr.shoulderSpanM;
+      }
+
+      // 2. Kinetic Chain & Whip Gain
+      let maxWristSpeedKmh = 1;
+      let maxAccelMs2 = 0;
+      let speedSum = 0;
+      for (const fr of frames) {
+        if (fr.wristSpeedKmh > maxWristSpeedKmh) maxWristSpeedKmh = fr.wristSpeedKmh;
+        if (fr.accelMs2 > maxAccelMs2) maxAccelMs2 = fr.accelMs2;
+        speedSum += fr.racketSpeedKmh;
+      }
+      const meanSpeedKmh = Math.max(5, speedSum / frames.length);
+      const whipGain = clamp(peakF.racketSpeedKmh / Math.max(8, maxWristSpeedKmh), 1.05, 5.2);
+      const trunkTurnRatio = maxShoulderSpan > 0.05 ? clamp((maxShoulderSpan - minShoulderSpan) / maxShoulderSpan, 0, 0.85) : 0.3;
+
+      // 3. Impact Point Height & Arm Extension
+      const impactElbowDeg = peakF.elbowDeg;
+      const armLen = Math.max(40, peakF.armLenPx);
+      // Positive means wrist is ABOVE shoulder at peak impact
+      const impactHeightRatio = (peakF.domS.y - peakF.domW.y) / armLen;
+
+      // 4. Pronation Snap / Impulse Ratio
+      const impulseRatio = peakF.racketSpeedKmh / meanSpeedKmh;
+
+      // 5. Follow-Through Cross-Body & Balance Sway
+      let crossedMidline = false;
+      let droppedBelowChest = false;
+      let minBodyX = Infinity, maxBodyX = -Infinity;
+      for (const fr of followWindow) {
+        const relWristX = (fr.domW.x - fr.bodyMidX) * dir;
+        if (relWristX < 12) crossedMidline = true; // crossed to non-dominant side or midline
+        if (fr.domW.y > fr.domS.y + armLen * 0.32) droppedBelowChest = true;
+      }
+      for (const fr of frames) {
+        minBodyX = Math.min(minBodyX, fr.bodyMidX);
+        maxBodyX = Math.max(maxBodyX, fr.bodyMidX);
+      }
+      const swayMeters = (maxBodyX - minBodyX) / state.pixelsPerMeter;
+
+      // --- Compute 5-Dimension 100-Point Scores & Explanations ---
+      const breakdown = [];
+      const issues = [];
+
+      // Dimension 1: Preparation & Backswing (Max 20)
+      let s1_elev = 0, s1_fold = 0, d1Note = '';
+      if (strokeType === 'drive') {
+        s1_elev = rangeScore(maxPrepShoulder, 45, 105, 20, 140, 10);
+        s1_fold = rangeScore(minPrepElbow, 70, 125, 45, 155, 10);
+        d1Note = s1_elev + s1_fold >= 16
+          ? '平抽挡举拍紧凑，肘部支点稳定在身前合理高度。'
+          : '平抽引拍幅度略偏慢或肘部位置偏低，建议保持身前举拍立腕准备。';
+      } else {
+        s1_elev = rangeScore(maxPrepShoulder, 95, 179, 50, 180, 10);
+        s1_fold = rangeScore(minPrepElbow, 52, 98, 35, 142, 10);
+        const notes1 = [];
+        if (maxPrepShoulder < 85) {
+          notes1.push(`架拍抬肘角仅 ${Math.round(maxPrepShoulder)}°（偏低塌肘，标准 ≥95°）`);
+          issues.push('架拍阶段存在“塌肘”，请将持拍手肘抬高至与肩齐平或略高位置');
+        } else {
+          notes1.push(`架拍引拍抬肘角达 ${Math.round(maxPrepShoulder)}° 舒展到位`);
+        }
+        if (minPrepElbow > 112) {
+          notes1.push(`引拍肘折叠角 ${Math.round(minPrepElbow)}°（折叠不足，接近直臂抡拍）`);
+          issues.push('倒拍引拍时小臂后倒折叠不够，需放松手腕让球拍自然下垂贴近后背形成“背弓”');
+        } else {
+          notes1.push(`倒拍肘关节折叠至 ${Math.round(minPrepElbow)}°，紧凑合理`);
+        }
+        d1Note = notes1.join('；') + '。';
+      }
+      const score1 = Math.round(clamp(s1_elev + s1_fold, 4, 20));
+      breakdown.push({
+        key: 'prep',
+        name: '1. 架拍与引拍蓄力',
+        maxScore: 20,
+        score: score1,
+        metricsText: `实测抬肘角 ${Math.round(maxPrepShoulder)}° | 引拍最小肘角 ${Math.round(minPrepElbow)}°`,
+        desc: d1Note
+      });
+
+      // Dimension 2: Kinetic Chain & Whip Transfer (Max 20)
+      const s2_turn = strokeType === 'drive'
+        ? rangeScore(trunkTurnRatio * 100, 10, 45, 0, 75, 8)
+        : rangeScore(trunkTurnRatio * 100, 26, 78, 5, 95, 9);
+      const s2_whip = rangeScore(whipGain, 1.68, 5.2, 1.08, 6.8, strokeType === 'drive' ? 12 : 11);
+      const score2 = Math.round(clamp(s2_turn + s2_whip, 4, 20));
+      let d2Note = '';
+      if (score2 >= 16) {
+        d2Note = `躯干侧身转体充分，动力链由肩肘顺畅传递至拍头（鞭打增益达 ${whipGain.toFixed(2)}x）。`;
+      } else if (trunkTurnRatio < 0.20 && strokeType !== 'drive') {
+        d2Note = `侧身转体幅度偏小（${Math.round(trunkTurnRatio * 100)}%），主要依赖纯手臂发力，鞭打增益 ${whipGain.toFixed(2)}x。`;
+        issues.push('准备时侧身不够，建议左脚在前、右脚在后充分侧身，用蹬转带动大臂挥动');
+      } else {
+        d2Note = `手腕与前臂鞭打增益为 ${whipGain.toFixed(2)}x（标准 ≥1.68x），大臂与手腕存在同步硬抡现象。`;
+        issues.push('大臂到小臂的制动鞭打感偏弱，体会大臂到位微制动、将速度甩向拍头的“甩鞭感”');
+      }
+      breakdown.push({
+        key: 'chain',
+        name: '2. 蹬转与鞭打发力链',
+        maxScore: 20,
+        score: score2,
+        metricsText: `躯干转体率 ${Math.round(trunkTurnRatio * 100)}% | 拍头/手腕鞭打比 ${whipGain.toFixed(2)}x`,
+        desc: d2Note
+      });
+
+      // Dimension 3: Impact Height & Arm Extension (Max 25)
+      let s3_elbow = 0, s3_height = 0, d3Note = '';
+      if (strokeType === 'drive') {
+        s3_elbow = rangeScore(impactElbowDeg, 130, 168, 90, 180, 14);
+        s3_height = rangeScore(impactHeightRatio, -0.15, 0.45, -0.6, 0.85, 11);
+        d3Note = s3_elbow + s3_height >= 20
+          ? `平抽击球点位于身前高位，肘关节伸展 ${Math.round(impactElbowDeg)}° 支点稳固。`
+          : `击球点略偏低或屈肘过度（${Math.round(impactElbowDeg)}°），注意身前抢点发力。`;
+      } else {
+        s3_elbow = rangeScore(impactElbowDeg, 155, 179, 110, 180, 14);
+        const targetHLo = strokeType === 'clear' ? 0.72 : 0.64;
+        s3_height = rangeScore(impactHeightRatio, targetHLo, 1.08, 0.15, 1.25, 11);
+        const notes3 = [];
+        if (impactElbowDeg < 145) {
+          notes3.push(`击球瞬间肘角仅 ${Math.round(impactElbowDeg)}°（明显屈肘缩手击球，标准 155°~178°）`);
+          issues.push('击球瞬间严重屈肘缩手，不仅降低下压角度还会大幅损失拍头线速度，请向上方最高点充分伸展手臂');
+        } else {
+          notes3.push(`击球瞬间手臂充分伸展（肘角 ${Math.round(impactElbowDeg)}°）`);
+        }
+        if (impactHeightRatio < targetHLo - 0.12) {
+          notes3.push(`击球点高度偏低（相对肩高比 ${(impactHeightRatio * 100).toFixed(0)}%）`);
+          issues.push('击球点偏低偏晚，建议提前架拍并在头顶前上方最高点迎球发力');
+        } else {
+          notes3.push(`成功抢占头顶上方高击球点（伸展比 ${(impactHeightRatio * 100).toFixed(0)}%）`);
+        }
+        d3Note = notes3.join('；') + '。';
+      }
+      const score3 = Math.round(clamp(s3_elbow + s3_height, 5, 25));
+      breakdown.push({
+        key: 'impact',
+        name: '3. 最高击球点与伸展度',
+        maxScore: 25,
+        score: score3,
+        metricsText: `极速击球肘角 ${Math.round(impactElbowDeg)}° | 击球点肩上伸展比 ${(impactHeightRatio * 100).toFixed(0)}%`,
+        desc: d3Note
+      });
+
+      // Dimension 4: Pronation Snap & Explosive Impulse (Max 20)
+      const s4_imp = rangeScore(impulseRatio, 2.15, 6.2, 1.20, 8.0, 12);
+      const s4_acc = rangeScore(maxAccelMs2, 140, 3000, 30, 4200, 8);
+      const score4 = Math.round(clamp(s4_imp + s4_acc, 4, 20));
+      let d4Note = '';
+      if (score4 >= 16) {
+        d4Note = `击球前放松、触球瞬间闪动加速极佳（速度脉冲比 ${impulseRatio.toFixed(2)}x，峰值加速度 ${Math.round(maxAccelMs2)} m/s²）。`;
+      } else {
+        d4Note = `速度脉冲比为 ${impulseRatio.toFixed(2)}x（标准 ≥2.15x），引拍至挥拍较为匀速，缺少触球瞬间小臂内旋与后三指抓紧的闪动爆发。`;
+        issues.push('引拍时握拍偏紧导致全程发死力，练习“引拍松握 → 触球瞬间小臂快速内旋+手指抓紧闪动”');
+      }
+      breakdown.push({
+        key: 'snap',
+        name: '4. 内旋闪动加速爆发',
+        maxScore: 20,
+        score: score4,
+        metricsText: `闪动脉冲比 ${impulseRatio.toFixed(2)}x | 峰值加速度 ${Math.round(maxAccelMs2)} m/s²`,
+        desc: d4Note
+      });
+
+      // Dimension 5: Follow-Through & Center-of-Gravity Balance (Max 15)
+      let s5_follow = 3;
+      if (strokeType === 'drive') {
+        s5_follow = 8.5; // Drive uses compact front rebound
+      } else {
+        if (crossedMidline && droppedBelowChest) s5_follow = 9;
+        else if (crossedMidline || droppedBelowChest) s5_follow = 6.5;
+        else s5_follow = 2.5;
+      }
+      const s5_bal = rangeScore(swayMeters, 0.0, 0.28, 0.0, 0.68, 6);
+      const score5 = Math.round(clamp(s5_follow + s5_bal, 3, 15));
+      let d5Note = '';
+      if (s5_follow >= 8 && s5_bal >= 4.8) {
+        d5Note = `击球后顺势跨过身体中线自然收拍至非持拍侧腰腹，重心偏移仅 ${(swayMeters * 100).toFixed(0)}cm，卸力流畅且护肩护腕。`;
+      } else if (s5_follow < 5) {
+        d5Note = '击球后手臂在半空急停刹车，未跨过身体中线自然收拍卸力，长期易引发肩袖与手腕劳损！';
+        issues.push('击球后切忌刻意急停刹车，让球拍顺惯性自然挥至身体非持拍侧腰腹处卸力');
+      } else if (s5_bal < 4.5) {
+        d5Note = `击球前后躯干重心水平偏移偏大（${(swayMeters * 100).toFixed(0)}cm），注意核心收紧稳定重心。`;
+        issues.push('挥拍时身体重心前冲或侧倾偏大，注意核心收紧、落地后快速回动');
+      } else {
+        d5Note = `已向下收拍缓冲，但随挥跨过身体中线幅度略小，可进一步放松肩臂顺势收至非持拍侧胯旁。`;
+        issues.push('随挥收拍可更放松地跨过身体中线至非持拍侧腰腹，提升卸力完整度');
+      }
+      breakdown.push({
+        key: 'follow',
+        name: '5. 随挥卸力与重心稳定',
+        maxScore: 15,
+        score: score5,
+        metricsText: `跨中线随挥: ${crossedMidline ? '已达成' : '未跨中线'} | 重心水平偏移 ${(swayMeters * 100).toFixed(0)} cm`,
+        desc: d5Note
+      });
+
+      const totalScore = breakdown.reduce((acc, d) => acc + d.score, 0);
+      const gradeInfo = getScoreGrade(totalScore);
+
+      // Select 3 Keyframe Snapshots (Prep -> Peak Impact -> Follow-through)
+      const prepSnapIdx = Math.max(0, Math.floor(peakIdx * 0.45));
+      const followSnapIdx = Math.min(frames.length - 1, peakIdx + Math.max(2, Math.floor((frames.length - 1 - peakIdx) * 0.78)));
+
+      const swingRecord = {
+        id: state.swings.length + 1,
+        timeStr: new Date().toLocaleTimeString('zh-CN', { hour12: false }),
+        strokeType,
+        strokeLabel: strokeType === 'smash' ? '正手杀球' : strokeType === 'clear' ? '正手高远' : '平抽快挡',
+        peakSpeedKmh: Number(peakF.racketSpeedKmh.toFixed(1)),
+        peakSpeedMs: Number(peakF.racketSpeedMs.toFixed(1)),
+        wristSpeedKmh: Number(maxWristSpeedKmh.toFixed(1)),
+        whipGain: Number(whipGain.toFixed(2)),
+        peakAccelMs2: Math.round(maxAccelMs2),
+        totalScore,
+        gradeInfo,
+        breakdown,
+        issues,
+        keyTag: issues.length === 0 ? '动作舒展·标准鞭打' : issues[0].slice(0, 11) + '...',
+        curvePoints: frames.map((fr, idx) => ({
+          tMs: Math.round((idx - peakIdx) * fr.dtS * 1000),
+          racketKmh: Number(fr.racketSpeedKmh.toFixed(1)),
+          wristKmh: Number(fr.wristSpeedKmh.toFixed(1)),
+          isPeak: idx === peakIdx
+        })),
+        snapshots: {
+          prep: frames[prepSnapIdx].thumbCanvas || frames[peakIdx].thumbCanvas,
+          impact: frames[peakIdx].thumbCanvas,
+          follow: frames[followSnapIdx].thumbCanvas || frames[peakIdx].thumbCanvas,
+          prepMeta: `抬肘 ${Math.round(maxPrepShoulder)}°`,
+          impactMeta: `⚡ ${peakF.racketSpeedKmh.toFixed(1)} km/h`,
+          followMeta: crossedMidline ? '卸力完整' : '急停偏高'
+        }
+      };
+
+      // Pin Peak Marker on Vision Canvas
+      state.lastPeakPin = {
+        x: peakF.tipPx.x,
+        y: peakF.tipPx.y,
+        speedKmh: swingRecord.peakSpeedKmh,
+        score: totalScore,
+        ts: performance.now()
+      };
+
+      const isNewRecord = !state.fastestSwing || swingRecord.peakSpeedKmh > state.fastestSwing.peakSpeedKmh;
+      if (isNewRecord) {
+        state.fastestSwing = swingRecord;
+      }
+
+      state.swings.unshift(swingRecord);
+      state.selectedSwingId = swingRecord.id;
+
+      playImpactChime(isNewRecord);
+      announceSwingVoice(swingRecord, isNewRecord);
+      refreshAllAnalyticsUI(swingRecord);
+    }
+
+    function rangeScore(val, idealLo, idealHi, minBound, maxBound, maxPts) {
+      if (val >= idealLo && val <= idealHi) return maxPts;
+      if (val < idealLo) {
+        if (val <= minBound) return maxPts * 0.22;
+        const ratio = (val - minBound) / Math.max(1e-4, idealLo - minBound);
+        return maxPts * (0.22 + 0.78 * ratio);
+      } else {
+        if (val >= maxBound) return maxPts * 0.35;
+        const ratio = (maxBound - val) / Math.max(1e-4, maxBound - idealHi);
+        return maxPts * (0.35 + 0.65 * ratio);
+      }
+    }
+
+    function getScoreGrade(score) {
+      if (score >= 90) return { letter: 'S', label: 'S级 · 专业示范水准', color: '#10b981' };
+      if (score >= 80) return { letter: 'A', label: 'A级 · 动作标准流畅', color: '#06b6d4' };
+      if (score >= 70) return { letter: 'B', label: 'B级 · 发力基本规范', color: '#38bdf8' };
+      if (score >= 60) return { letter: 'C', label: 'C级 · 局部动作待纠偏', color: '#f59e0b' };
+      return { letter: 'D', label: 'D级 · 发力链需重构', color: '#f43f5e' };
+    }
+
+    function getSpeedTier(kmh) {
+      if (kmh >= 220) return '🔥 专业级重杀极速';
+      if (kmh >= 165) return '⚡ 高阶球友强力爆发';
+      if (kmh >= 115) return '🏸 进阶实战标准挥速';
+      if (kmh >= 65) return '🌱 基础节奏挥拍';
+      return '热身轻挥';
+    }
+
+    // --- 9. Rendering Vision Overlays, Charts & Rubric UI ---
+    function drawDemoCourtBackground(c, W, H) {
+      const grad = c.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#0b1528');
+      grad.addColorStop(0.68, '#0f213a');
+      grad.addColorStop(0.69, '#083a2c');
+      grad.addColorStop(1, '#05261d');
+      c.fillStyle = grad;
+      c.fillRect(0, 0, W, H);
+
+      // Subtle perspective badminton court lines
+      c.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(W * 0.08, H * 0.85);
+      c.lineTo(W * 0.92, H * 0.85);
+      c.moveTo(W * 0.18, H * 0.69);
+      c.lineTo(W * 0.82, H * 0.69);
+      c.moveTo(W * 0.50, H * 0.69);
+      c.lineTo(W * 0.50, H * 0.96);
+      c.stroke();
+    }
+
+    function speedToColor(kmh) {
+      if (kmh < 65) return '#38bdf8';
+      if (kmh < 130) return '#10b981';
+      if (kmh < 195) return '#f59e0b';
+      return '#f43f5e';
+    }
+
+    function renderSceneOverlays(f, nowMs = performance.now()) {
+      const W = visionCanvas.width;
+      const H = visionCanvas.height;
+
+      // 1. Draw Thermal Racket-Head Trajectory Ribbon
+      if (state.trailPoints.length > 1) {
+        for (let i = 1; i < state.trailPoints.length; i++) {
+          const p0 = state.trailPoints[i - 1];
+          const p1 = state.trailPoints[i];
+          const age = (nowMs - p1.ts) / 680;
+          if (age > 1) continue;
+          ctx.save();
+          ctx.strokeStyle = speedToColor(p1.speedKmh);
+          ctx.globalAlpha = Math.max(0.12, (1 - age) * 0.88);
+          ctx.lineWidth = clamp(3 + p1.speedKmh / 34, 3, 11);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // 2. Draw Skeleton & Projected Virtual Badminton Racket
+      if (f && !f.opticalOnly && f.landmarks) {
+        const lm = f.landmarks;
+        const pairs = [
+          [11, 12], [11, 23], [12, 24], [23, 24],
+          [11, 13], [13, 15], [12, 14], [14, 16],
+          [23, 25], [25, 27], [24, 26], [26, 28]
+        ];
+
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (const [a, b] of pairs) {
+          if ((lm[a].visibility ?? 0) < 0.35 || (lm[b].visibility ?? 0) < 0.35) continue;
+          const isDomArm = (handednessSelect.value === 'right' && ((a === 12 && b === 14) || (a === 14 && b === 16))) ||
+                           (handednessSelect.value === 'left' && ((a === 11 && b === 13) || (a === 13 && b === 15)));
+          ctx.strokeStyle = isDomArm ? '#10b981' : 'rgba(56, 189, 248, 0.72)';
+          ctx.lineWidth = isDomArm ? 5 : 3;
+          ctx.beginPath();
+          ctx.moveTo(lm[a].x * W, lm[a].y * H);
+          ctx.lineTo(lm[b].x * W, lm[b].y * H);
+          ctx.stroke();
+        }
+
+        // Draw Virtual Racket Shaft + Oval Head Frame extending from Dominant Wrist to Tip
+        const shaftEnd = {
+          x: f.domW.x + (f.tipPx.x - f.domW.x) * 0.56,
+          y: f.domW.y + (f.tipPx.y - f.domW.y) * 0.56
+        };
+        const headCenter = {
+          x: f.domW.x + (f.tipPx.x - f.domW.x) * 0.79,
+          y: f.domW.y + (f.tipPx.y - f.domW.y) * 0.79
+        };
+        const headRadiusMajor = Math.max(14, dist2D(f.domW, f.tipPx) * 0.22);
+        const headRadiusMinor = headRadiusMajor * 0.74;
+        const angle = Math.atan2(f.tipPx.y - f.domW.y, f.tipPx.x - f.domW.x);
+
+        // Shaft
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(f.domW.x, f.domW.y);
+        ctx.lineTo(shaftEnd.x, shaftEnd.y);
+        ctx.stroke();
+
+        // Racket Head Oval
+        ctx.save();
+        ctx.translate(headCenter.x, headCenter.y);
+        ctx.rotate(angle);
+        ctx.strokeStyle = speedToColor(f.racketSpeedKmh);
+        ctx.lineWidth = 3.2;
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.09)';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, headRadiusMajor, headRadiusMinor, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // Joint Nodes & Live Degree Tags
+        for (const pt of [f.domS, f.domE, f.domW, f.nonS, f.domH, f.nonH]) {
+          ctx.fillStyle = '#090e1a';
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Elbow Angle Callout
+        ctx.font = '600 13px "JetBrains Mono", monospace';
+        ctx.fillStyle = 'rgba(9, 14, 26, 0.78)';
+        ctx.fillRect(f.domE.x + 10, f.domE.y - 22, 66, 22);
+        ctx.fillStyle = '#34d399';
+        ctx.fillText(`${Math.round(f.elbowDeg)}°肘`, f.domE.x + 15, f.domE.y - 6);
+        ctx.restore();
+      } else if (f && f.opticalOnly) {
+        // Optical fallback marker
+        ctx.save();
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(f.tipPx.x, f.tipPx.y, 18, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 3. Draw Peak Impact Speed Pin (stays visible for 4 seconds after swing)
+      if (state.lastPeakPin && nowMs - state.lastPeakPin.ts < 4200) {
+        const pin = state.lastPeakPin;
+        ctx.save();
+        ctx.strokeStyle = '#f59e0b';
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.9)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(pin.x, pin.y, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        const label = `⚡ 极速点 ${pin.speedKmh.toFixed(1)} km/h (${pin.score}分)`;
+        ctx.font = '700 14px "PingFang SC", sans-serif';
+        const tw = ctx.measureText(label).width + 20;
+        const bx = clamp(pin.x - tw / 2, 12, W - tw - 12);
+        const by = clamp(pin.y - 42, 52, H - 36);
+        ctx.fillStyle = 'rgba(9, 14, 26, 0.88)';
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, tw, 28, 7);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fde68a';
+        ctx.fillText(label, bx + 10, by + 19);
+        ctx.restore();
+      }
+    }
+
+    function updateLiveHUD(f) {
+      document.getElementById('hudInstantSpeed').textContent = f.racketSpeedKmh.toFixed(1);
+      document.getElementById('calibScaleReadout').textContent = `${Math.round(state.pixelsPerMeter)} px/m`;
+      document.getElementById('hudAngles').textContent =
+        `肘角: ${Math.round(f.elbowDeg)}° | 架拍角: ${Math.round(f.shoulderDeg)}° | 侧身转体: ${Math.round(f.turnPct)}%`;
+    }
+
+    function refreshAllAnalyticsUI(selectedSwing) {
+      // 1. Update Top 4 KPI Cards
+      if (state.fastestSwing) {
+        document.getElementById('kpiMaxSpeed').textContent = state.fastestSwing.peakSpeedKmh.toFixed(1);
+        document.getElementById('kpiMaxSpeedMs').textContent = `折合 ${state.fastestSwing.peakSpeedMs.toFixed(1)} m/s`;
+        document.getElementById('kpiSpeedTier').textContent = getSpeedTier(state.fastestSwing.peakSpeedKmh);
+      } else {
+        document.getElementById('kpiMaxSpeed').textContent = '0.0';
+        document.getElementById('kpiMaxSpeedMs').textContent = '折合 0.0 m/s';
+        document.getElementById('kpiSpeedTier').textContent = '尚无记录';
+      }
+
+      if (selectedSwing) {
+        document.getElementById('kpiSwingIndexTag').textContent = `第 ${selectedSwing.id} 拍`;
+        document.getElementById('kpiCurrentSpeed').textContent = selectedSwing.peakSpeedKmh.toFixed(1);
+        document.getElementById('kpiWristSpeed').textContent = `手腕: ${selectedSwing.wristSpeedKmh.toFixed(1)} km/h`;
+        document.getElementById('kpiWhipRatio').textContent = `鞭打增益: ${selectedSwing.whipGain.toFixed(2)}x`;
+
+        document.getElementById('kpiCurrentScore').textContent = `${selectedSwing.totalScore}`;
+        const gradeBadge = document.getElementById('kpiGradeBadge');
+        gradeBadge.textContent = selectedSwing.gradeInfo.label;
+        gradeBadge.style.color = selectedSwing.gradeInfo.color;
+        document.getElementById('kpiStrokeName').textContent = `${selectedSwing.strokeLabel}标准`;
+        document.getElementById('kpiPeakAccel').textContent = `峰值加速: ${selectedSwing.peakAccelMs2} m/s²`;
+      }
+
+      const count = state.swings.length;
+      document.getElementById('kpiSwingCount').textContent = `共 ${count} 次挥拍`;
+      if (count > 0) {
+        const avgSpd = state.swings.reduce((s, r) => s + r.peakSpeedKmh, 0) / count;
+        const avgScr = state.swings.reduce((s, r) => s + r.totalScore, 0) / count;
+        document.getElementById('kpiAvgSpeed').textContent = avgSpd.toFixed(1);
+        document.getElementById('kpiAvgScore').textContent = `平均得分: ${Math.round(avgScr)} 分`;
+      } else {
+        document.getElementById('kpiAvgSpeed').textContent = '0.0';
+        document.getElementById('kpiAvgScore').textContent = '平均得分: -- 分';
+      }
+
+      // 2. Render Rubric Breakdown & Coach Prescription
+      const rubricItems = selectedSwing ? selectedSwing.breakdown : RUBRIC_TEMPLATE;
+      renderRubricItems(rubricItems);
+
+      if (selectedSwing) {
+        document.getElementById('coachSummaryTag').textContent =
+          `${selectedSwing.totalScore}分 · ${selectedSwing.gradeInfo.letter}级`;
+        const summaryEl = document.getElementById('coachSummaryText');
+        if (selectedSwing.issues.length === 0) {
+          summaryEl.innerHTML = `<strong>表现优异！</strong>本拍峰值速度达到 <strong>${selectedSwing.peakSpeedKmh} km/h</strong>，侧身架拍蓄力、最高点伸展击球（鞭打比 ${selectedSwing.whipGain}x）及跨中线随挥卸力均高度符合羽毛球运动生物力学规范，可继续强化步法连贯下的击球稳定性。`;
+        } else {
+          summaryEl.innerHTML = `<strong>重点提速与提分建议：</strong><br>① ${selectedSwing.issues[0]}；` +
+            (selectedSwing.issues[1] ? `<br>② ${selectedSwing.issues[1]}。` : '。');
+        }
+      }
+
+      // 3. Draw Radar Chart & Velocity Curve
+      drawRadarChart(rubricItems);
+      drawVelocityChart(selectedSwing);
+
+      // 4. Update 3-Stage Keyframe Snapshots
+      renderSnapshots();
+
+      // 5. Render History Table
+      renderHistoryTable();
+    }
+
+    function renderRubricItems(items) {
+      const container = document.getElementById('rubricContainer');
+      container.innerHTML = items.map(item => {
+        const pct = item.score === null ? 0 : Math.round((item.score / item.maxScore) * 100);
+        const barColor = pct >= 82 ? 'linear-gradient(90deg, #06b6d4, #10b981)'
+                       : pct >= 62 ? 'linear-gradient(90deg, #38bdf8, #f59e0b)'
+                       : 'linear-gradient(90deg, #f59e0b, #f43f5e)';
+        const scoreStr = item.score === null ? `-- / ${item.maxScore} 分` : `${item.score} / ${item.maxScore} 分`;
+        return `
+          <div class="rubric-item">
+            <div class="rubric-head">
+              <span class="rubric-name">${item.name}</span>
+              <span class="rubric-score-txt tabular">${scoreStr}</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" style="width:${pct}%; background:${barColor};"></div>
+            </div>
+            <div class="rubric-metrics">${item.metricsText}</div>
+            <div class="rubric-desc">${item.desc}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function drawRadarChart(items) {
+      const W = radarCanvas.width;
+      const H = radarCanvas.height;
+      radarCtx.clearRect(0, 0, W, H);
+      const cx = W * 0.50;
+      const cy = H * 0.53;
+      const R = 68;
+      const labels = ['架拍蓄力', '蹬转鞭打', '高点伸展', '闪动爆发', '随挥稳定'];
+      const isLight = state.theme === 'light';
+
+      // Concentric pentagons
+      for (const lv of [0.25, 0.5, 0.75, 1.0]) {
+        radarCtx.beginPath();
+        for (let i = 0; i < 5; i++) {
+          const ang = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+          const x = cx + Math.cos(ang) * R * lv;
+          const y = cy + Math.sin(ang) * R * lv;
+          if (i === 0) radarCtx.moveTo(x, y); else radarCtx.lineTo(x, y);
+        }
+        radarCtx.closePath();
+        radarCtx.strokeStyle = isLight ? 'rgba(15,23,42,0.12)' : 'rgba(148,163,184,0.2)';
+        radarCtx.lineWidth = 1;
+        radarCtx.stroke();
+      }
+
+      // Axis spokes & labels
+      radarCtx.font = '600 11px "PingFang SC", sans-serif';
+      radarCtx.fillStyle = isLight ? '#334155' : '#94a3b8';
+      radarCtx.textAlign = 'center';
+      for (let i = 0; i < 5; i++) {
+        const ang = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+        radarCtx.beginPath();
+        radarCtx.moveTo(cx, cy);
+        radarCtx.lineTo(cx + Math.cos(ang) * R, cy + Math.sin(ang) * R);
+        radarCtx.stroke();
+
+        const lx = cx + Math.cos(ang) * (R + 20);
+        const ly = cy + Math.sin(ang) * (R + 16) + 4;
+        radarCtx.fillText(labels[i], lx, ly);
+      }
+
+      // Pro Benchmark Polygon (90%)
+      radarCtx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const ang = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+        const x = cx + Math.cos(ang) * R * 0.90;
+        const y = cy + Math.sin(ang) * R * 0.90;
+        if (i === 0) radarCtx.moveTo(x, y); else radarCtx.lineTo(x, y);
+      }
+      radarCtx.closePath();
+      radarCtx.setLineDash([4, 3]);
+      radarCtx.strokeStyle = 'rgba(245, 158, 11, 0.65)';
+      radarCtx.lineWidth = 1.5;
+      radarCtx.stroke();
+      radarCtx.setLineDash([]);
+
+      // Measured Swing Polygon
+      if (items[0].score !== null) {
+        radarCtx.beginPath();
+        items.forEach((it, i) => {
+          const ratio = clamp(it.score / it.maxScore, 0.1, 1);
+          const ang = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+          const x = cx + Math.cos(ang) * R * ratio;
+          const y = cy + Math.sin(ang) * R * ratio;
+          if (i === 0) radarCtx.moveTo(x, y); else radarCtx.lineTo(x, y);
+        });
+        radarCtx.closePath();
+        radarCtx.fillStyle = 'rgba(16, 185, 129, 0.28)';
+        radarCtx.strokeStyle = '#10b981';
+        radarCtx.lineWidth = 2.2;
+        radarCtx.fill();
+        radarCtx.stroke();
+      }
+    }
+
+    function drawVelocityChart(swing) {
+      const W = velocityCanvas.width;
+      const H = velocityCanvas.height;
+      velCtx.clearRect(0, 0, W, H);
+      const pad = { l: 48, r: 22, t: 24, b: 30 };
+      const pw = W - pad.l - pad.r;
+      const ph = H - pad.t - pad.b;
+      const isLight = state.theme === 'light';
+
+      // Grid lines
+      const maxY = swing ? Math.max(120, Math.ceil((swing.peakSpeedKmh * 1.18) / 50) * 50) : 250;
+      velCtx.font = '11px "JetBrains Mono", monospace';
+      velCtx.textAlign = 'right';
+      for (let i = 0; i <= 4; i++) {
+        const val = Math.round((maxY / 4) * i);
+        const y = pad.t + ph - (i / 4) * ph;
+        velCtx.strokeStyle = isLight ? 'rgba(15,23,42,0.08)' : 'rgba(148,163,184,0.13)';
+        velCtx.beginPath();
+        velCtx.moveTo(pad.l, y);
+        velCtx.lineTo(W - pad.r, y);
+        velCtx.stroke();
+        velCtx.fillStyle = isLight ? '#64748b' : '#94a3b8';
+        velCtx.fillText(`${val}`, pad.l - 8, y + 4);
+      }
+
+      if (!swing || !swing.curvePoints || swing.curvePoints.length < 2) {
+        velCtx.fillStyle = isLight ? '#64748b' : '#94a3b8';
+        velCtx.textAlign = 'center';
+        velCtx.font = '13px "PingFang SC", sans-serif';
+        velCtx.fillText('完成一次挥拍后，此处自动绘制“引拍 → 鞭打加速 → 最高速击球点 → 随挥减速”双速度时序曲线', W / 2, H / 2);
+        return;
+      }
+
+      document.getElementById('curveSwingLabel').textContent =
+        `第 #${swing.id} 拍 · 峰值 ${swing.peakSpeedKmh.toFixed(1)} km/h`;
+
+      const pts = swing.curvePoints;
+      const xOf = idx => pad.l + (idx / (pts.length - 1)) * pw;
+      const yOf = kmh => pad.t + ph - clamp(kmh / maxY, 0, 1) * ph;
+
+      // Area fill under Racket Speed
+      const areaGrad = velCtx.createLinearGradient(0, pad.t, 0, pad.t + ph);
+      areaGrad.addColorStop(0, 'rgba(245, 158, 11, 0.34)');
+      areaGrad.addColorStop(1, 'rgba(245, 158, 11, 0.01)');
+      velCtx.beginPath();
+      velCtx.moveTo(xOf(0), pad.t + ph);
+      pts.forEach((p, idx) => velCtx.lineTo(xOf(idx), yOf(p.racketKmh)));
+      velCtx.lineTo(xOf(pts.length - 1), pad.t + ph);
+      velCtx.closePath();
+      velCtx.fillStyle = areaGrad;
+      velCtx.fill();
+
+      // Wrist Speed Curve (Cyan)
+      velCtx.beginPath();
+      pts.forEach((p, idx) => {
+        if (idx === 0) velCtx.moveTo(xOf(idx), yOf(p.wristKmh));
+        else velCtx.lineTo(xOf(idx), yOf(p.wristKmh));
+      });
+      velCtx.strokeStyle = '#06b6d4';
+      velCtx.lineWidth = 2.2;
+      velCtx.stroke();
+
+      // Racket-Head Speed Curve (Gold)
+      velCtx.beginPath();
+      let peakIdx = 0;
+      pts.forEach((p, idx) => {
+        if (p.isPeak) peakIdx = idx;
+        if (idx === 0) velCtx.moveTo(xOf(idx), yOf(p.racketKmh));
+        else velCtx.lineTo(xOf(idx), yOf(p.racketKmh));
+      });
+      velCtx.strokeStyle = '#f59e0b';
+      velCtx.lineWidth = 3;
+      velCtx.stroke();
+
+      // Peak Marker & Time Axis
+      const px = xOf(peakIdx);
+      const py = yOf(pts[peakIdx].racketKmh);
+      velCtx.setLineDash([4, 3]);
+      velCtx.strokeStyle = 'rgba(244, 63, 94, 0.65)';
+      velCtx.beginPath();
+      velCtx.moveTo(px, pad.t);
+      velCtx.lineTo(px, pad.t + ph);
+      velCtx.stroke();
+      velCtx.setLineDash([]);
+
+      velCtx.fillStyle = '#f43f5e';
+      velCtx.beginPath();
+      velCtx.arc(px, py, 5.5, 0, Math.PI * 2);
+      velCtx.fill();
+
+      velCtx.fillStyle = isLight ? '#0f172a' : '#fde68a';
+      velCtx.font = '700 12px "JetBrains Mono", monospace';
+      velCtx.textAlign = px > W * 0.72 ? 'right' : 'left';
+      velCtx.fillText(`⚡ 极速 ${pts[peakIdx].racketKmh} km/h (0 ms)`, px + (px > W * 0.72 ? -10 : 10), Math.max(16, py - 8));
+
+      // X-axis relative time labels
+      velCtx.fillStyle = isLight ? '#64748b' : '#94a3b8';
+      velCtx.font = '11px "JetBrains Mono", monospace';
+      velCtx.textAlign = 'center';
+      [0, Math.floor(peakIdx * 0.5), peakIdx, pts.length - 1].forEach(idx => {
+        if (!pts[idx]) return;
+        const sign = pts[idx].tMs > 0 ? '+' : '';
+        velCtx.fillText(`${sign}${pts[idx].tMs}ms`, xOf(idx), H - 8);
+      });
+    }
+
+    function renderSnapshots() {
+      const targetSwing = state.snapshotViewMode === 'fastest'
+        ? state.fastestSwing
+        : (state.swings.find(s => s.id === state.selectedSwingId) || state.swings[0]);
+
+      ['prep', 'impact', 'follow'].forEach(stage => {
+        const c = snapCanvases[stage];
+        const cctx = c.getContext('2d');
+        cctx.clearRect(0, 0, c.width, c.height);
+        if (targetSwing && targetSwing.snapshots && targetSwing.snapshots[stage]) {
+          cctx.drawImage(targetSwing.snapshots[stage], 0, 0, c.width, c.height);
+        } else {
+          cctx.fillStyle = '#070c18';
+          cctx.fillRect(0, 0, c.width, c.height);
+          cctx.fillStyle = '#475569';
+          cctx.font = '12px "PingFang SC", sans-serif';
+          cctx.textAlign = 'center';
+          cctx.fillText('待挥拍自动抓拍', c.width / 2, c.height / 2);
+        }
+      });
+
+      if (targetSwing && targetSwing.snapshots) {
+        document.getElementById('snapPrepMeta').textContent = targetSwing.snapshots.prepMeta;
+        document.getElementById('snapImpactMeta').textContent = targetSwing.snapshots.impactMeta;
+        document.getElementById('snapFollowMeta').textContent = targetSwing.snapshots.followMeta;
+        document.getElementById('snapshotModeBadge').textContent =
+          state.snapshotViewMode === 'fastest'
+            ? `最快纪录: 第 #${targetSwing.id} 拍 (${targetSwing.peakSpeedKmh} km/h)`
+            : `回看: 第 #${targetSwing.id} 拍 (${targetSwing.peakSpeedKmh} km/h)`;
+      }
+    }
+
+    function renderHistoryTable() {
+      const tbody = document.getElementById('historyTableBody');
+      if (state.swings.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" style="text-align:center; color:var(--text-muted); padding:22px; cursor:default;">
+              暂无挥拍记录 — 开启摄像头挥拍或运行左侧仿真演示即可自动记录
+            </td>
+          </tr>`;
+        return;
+      }
+
+      tbody.innerHTML = state.swings.map(sw => {
+        const isFastest = state.fastestSwing && sw.id === state.fastestSwing.id;
+        const isSelected = sw.id === state.selectedSwingId;
+        const rowCls = [isFastest ? 'fastest-row' : '', isSelected ? 'selected-row' : ''].join(' ').trim();
+        return `
+          <tr class="${rowCls}" data-swing-id="${sw.id}">
+            <td class="tabular">#${sw.id} ${isFastest ? '🏆' : ''}</td>
+            <td class="tabular">${sw.timeStr}</td>
+            <td>${sw.strokeLabel}</td>
+            <td class="tabular" style="font-weight:800; color:${isFastest ? 'var(--gold)' : 'var(--cyan)'};">${sw.peakSpeedKmh.toFixed(1)} km/h</td>
+            <td class="tabular">${sw.wristSpeedKmh.toFixed(1)} km/h</td>
+            <td class="tabular" style="font-weight:700; color:${sw.gradeInfo.color};">${sw.totalScore} 分 (${sw.gradeInfo.letter})</td>
+            <td style="color:var(--text-secondary);">${sw.keyTag}</td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('tr[data-swing-id]').forEach(tr => {
+        tr.addEventListener('click', () => {
+          const id = parseInt(tr.getAttribute('data-swing-id'), 10);
+          const found = state.swings.find(s => s.id === id);
+          if (found) {
+            state.selectedSwingId = id;
+            refreshAllAnalyticsUI(found);
+          }
+        });
+      });
+    }
+
+    // --- 10. Audio Chime & Coach Voice Broadcast ---
+    let audioCtx = null;
+    function playImpactChime(isRecord) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = isRecord ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(isRecord ? 587.33 : 440, now);
+        osc.frequency.exponentialRampToValueAtTime(isRecord ? 1174.66 : 659.25, now + 0.14);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.23);
+      } catch (_e) { /* Ignore audio policy block before user gesture */ }
+    }
+
+    function announceSwingVoice(sw, isNewRecord) {
+      if (!state.voiceEnabled || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const prefix = isNewRecord && state.swings.length > 0 ? '刷新最快纪录！' : '';
+        const tip = sw.issues.length > 0 ? sw.issues[0].split('，')[0] : '动作非常标准';
+        const utter = new SpeechSynthesisUtterance(
+          `${prefix}挥拍速度 ${Math.round(sw.peakSpeedKmh)} 公里每小时，动作合理性 ${sw.totalScore} 分，${tip}`
+        );
+        utter.lang = 'zh-CN';
+        utter.rate = 1.12;
+        window.speechSynthesis.speak(utter);
+      } catch (_e) { /* Ignore speech errors */ }
+    }
+
+    // --- 11. Export CSV Report ---
+    function exportCsvReport() {
+      if (state.swings.length === 0) {
+        alert('当前尚无挥拍数据可导出，请先采集挥拍或运行仿真演示。');
+        return;
+      }
+      const headers = [
+        '拍序', '时间', '技术类型', '是否最快纪录', '拍头峰值速度(km/h)', '拍头峰值速度(m/s)',
+        '手腕峰值速度(km/h)', '鞭打增益比', '合理性总分(100分)', '等级',
+        '架拍蓄力(20分)', '蹬转鞭打(20分)', '高点伸展(25分)', '闪动爆发(20分)', '随挥稳定(15分)', '核心诊断建议'
+      ];
+      const rows = [...state.swings].reverse().map(sw => {
+        const isMax = state.fastestSwing && sw.id === state.fastestSwing.id ? '是(MAX)' : '否';
+        const b = sw.breakdown.map(d => d.score);
+        const advice = (sw.issues.length ? sw.issues.join('；') : '动作舒展规范').replace(/"/g, '""');
+        return [
+          sw.id, sw.timeStr, sw.strokeLabel, isMax, sw.peakSpeedKmh, sw.peakSpeedMs,
+          sw.wristSpeedKmh, sw.whipGain, sw.totalScore, sw.gradeInfo.letter,
+          b[0], b[1], b[2], b[3], b[4], `"${advice}"`
+        ].join(',');
+      });
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `羽毛球挥拍测速与动作评分报告_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    }
+
+    // --- 12. Event Listeners & Simulation Triggers ---
+    function runDemoSimulation(presets) {
+      stopActiveSource();
+      stageStandbyOverlay.classList.add('hidden');
+      videoPlaybackBar.classList.remove('visible');
+      resetTrackingBuffers();
+
+      const list = Array.isArray(presets) ? [...presets] : [presets];
+      state.demoPreset = list.shift();
+      state.demoQueue = list;
+      state.demoActive = true;
+      state.sourceMode = 'demo';
+      state.demoStartMs = performance.now();
+      visionCanvas.width = 1280;
+      visionCanvas.height = 720;
+      document.getElementById('sourceModeBadge').textContent = 'AI 运动学仿真演示中';
+      startLoop();
+    }
+
+    function updateMirrorButtonUI() {
+      btnMirrorToggle.textContent = `镜像翻转: ${state.mirror ? '开' : '关'}`;
+      btnMirrorToggle.classList.toggle('active-toggle', state.mirror);
+    }
+
+    btnToggleCamera.addEventListener('click', () => {
+      if (state.sourceMode === 'camera') {
+        stopActiveSource();
+        stageStandbyOverlay.classList.remove('hidden');
+      } else {
+        startCamera();
+      }
+    });
+
+    document.getElementById('btnOverlayStartCam').addEventListener('click', startCamera);
+    document.getElementById('btnOverlayDemoPro').addEventListener('click', () => runDemoSimulation(['pro']));
+
+    btnRefreshCams.addEventListener('click', refreshCameraDevices);
+    if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+      navigator.mediaDevices.addEventListener('devicechange', refreshCameraDevices);
+    }
+
+    cameraSelect.addEventListener('change', () => {
+      if (state.sourceMode === 'camera') startCamera();
+    });
+    fpsPresetSelect.addEventListener('change', () => {
+      if (state.sourceMode === 'camera') startCamera();
+    });
+
+    videoFileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        handleVideoUpload(e.target.files[0]);
+        e.target.value = '';
+      }
+    });
+
+    btnVideoPlayPause.addEventListener('click', () => {
+      if (videoEl.paused) {
+        videoEl.play();
+        btnVideoPlayPause.textContent = '⏸ 暂停视频';
+      } else {
+        videoEl.pause();
+        btnVideoPlayPause.textContent = '▶ 继续播放';
+      }
+    });
+
+    btnVideoReplay.addEventListener('click', () => {
+      resetTrackingBuffers();
+      videoEl.currentTime = 0;
+      videoEl.play();
+      btnVideoPlayPause.textContent = '⏸ 暂停视频';
+    });
+
+    document.querySelectorAll('.demo-trigger').forEach(btn => {
+      btn.addEventListener('click', () => runDemoSimulation(btn.getAttribute('data-preset')));
+    });
+    document.getElementById('btnDemoCombo').addEventListener('click', () => {
+      runDemoSimulation(['amateur', 'club', 'pro']);
+    });
+
+    btnMirrorToggle.addEventListener('click', () => {
+      state.mirror = !state.mirror;
+      updateMirrorButtonUI();
+    });
+
+    btnVoiceToggle.addEventListener('click', () => {
+      state.voiceEnabled = !state.voiceEnabled;
+      btnVoiceToggle.textContent = `🔊 语音报速: ${state.voiceEnabled ? '开' : '关'}`;
+      btnVoiceToggle.classList.toggle('active-toggle', state.voiceEnabled);
+    });
+
+    btnThemeToggle.addEventListener('click', () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', state.theme === 'light' ? 'light' : '');
+      const cur = state.swings.find(s => s.id === state.selectedSwingId) || null;
+      drawRadarChart(cur ? cur.breakdown : RUBRIC_TEMPLATE);
+      drawVelocityChart(cur);
+    });
+
+    btnResetRecord.addEventListener('click', () => {
+      state.fastestSwing = null;
+      refreshAllAnalyticsUI(state.swings[0] || null);
+    });
+
+    btnClearHistory.addEventListener('click', () => {
+      state.swings = [];
+      state.fastestSwing = null;
+      state.selectedSwingId = null;
+      state.lastPeakPin = null;
+      refreshAllAnalyticsUI(null);
+    });
+
+    document.getElementById('btnSnapViewFastest').addEventListener('click', (e) => {
+      state.snapshotViewMode = 'fastest';
+      e.currentTarget.classList.add('active-toggle');
+      document.getElementById('btnSnapViewLatest').classList.remove('active-toggle');
+      renderSnapshots();
+    });
+
+    document.getElementById('btnSnapViewLatest').addEventListener('click', (e) => {
+      state.snapshotViewMode = 'latest';
+      e.currentTarget.classList.add('active-toggle');
+      document.getElementById('btnSnapViewFastest').classList.remove('active-toggle');
+      renderSnapshots();
+    });
+
+    btnExportData.addEventListener('click', exportCsvReport);
+
+    // Modal handlers
+    const phoneGuideModal = document.getElementById('phoneGuideModal');
+    document.getElementById('btnPhoneGuide').addEventListener('click', () => phoneGuideModal.classList.add('open'));
+    document.getElementById('btnOverlayPhoneHelp').addEventListener('click', () => phoneGuideModal.classList.add('open'));
+    document.getElementById('btnCloseModal').addEventListener('click', () => phoneGuideModal.classList.remove('open'));
+    phoneGuideModal.addEventListener('click', (e) => {
+      if (e.target === phoneGuideModal) phoneGuideModal.classList.remove('open');
+    });
+
+    strokeTypeSelect.addEventListener('change', () => {
+      const labels = { smash: '正手杀球标准', clear: '正手高远球标准', drive: '平抽快挡标准' };
+      document.getElementById('kpiStrokeName').textContent = labels[strokeTypeSelect.value] || '正手杀球标准';
+    });
+
+    // --- Initial Boot ---
+    renderRubricItems(RUBRIC_TEMPLATE);
+    drawRadarChart(RUBRIC_TEMPLATE);
+    drawVelocityChart(null);
+    renderSnapshots();
+    refreshCameraDevices();
+    initVisionEngine();
+  </script>
+</body>
+</html>
